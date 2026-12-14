@@ -30,6 +30,7 @@
    ── STAYS DELETED · red for "over". Going over calories is never shown as a
       failure (tracker skill: never frame a high day as a failure). No streaks.
    ── revisions (last 5)
+      2026-12-14 · "Fits what's left" chips removed: Tim doesn't like them (Tim)
       2026-12-14 · Test-and-improve run: "Fits what's left" chips, quick add, 44px toast/notice/check rows, footer → ink-muted, ▾ on Eaten rows (Claude, provisional)
       2026-12-13 · Add food: search + Something else + 6 favorites; All foods list removed (Tim)
       2026-12-13 · Today: Add food | Eaten switch, one panel at a time (Tim's pick, mockups/TODAY-DECISIONS.html)
@@ -159,17 +160,6 @@ ul.list li + li{border-top:1px solid var(--line)}
 .e-tools .spacer{flex:1}
 .chev{flex:none;width:14px;text-align:center;color:var(--ink-faint);font-size:var(--fs-xs);transition:transform var(--t-fast) var(--ease-out)}
 .e-main[aria-expanded="true"] .chev{transform:rotate(180deg)}
-
-/* "Fits what's left" — foods that close today's protein gap within the calories left */
-.gap{margin-top:var(--sp-3)}
-.gap-head{margin:0 var(--sp-1) var(--sp-2);font-size:var(--fs-xs);color:var(--ink-muted);font-weight:600}
-.chips{display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-4)}
-.chips::-webkit-scrollbar{display:none}
-.chip{min-height:44px;padding:0 var(--sp-3);border:1px solid var(--line-strong);border-radius:var(--r-pill);background:var(--surface);
-  font-weight:600;cursor:pointer;flex:none;white-space:nowrap}
-.chip:active{background:var(--surface-2)}
-.chip .num{font-weight:400;color:var(--ink-muted);font-size:var(--fs-sm)}
-.chip .p{color:var(--accent);font-weight:600}
 
 footer{margin-top:var(--sp-6);font-size:var(--fs-xs);color:var(--ink-muted);text-align:center;line-height:1.8}
 footer button{border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:inherit;padding:var(--sp-1)}
@@ -510,17 +500,6 @@ function parseQuickAdd(q){
   if (!(cal > 0 && cal <= 3000 && protein <= 200 && protein * 4 <= cal * 1.1 + 10)) return null;
   return { name, cal, protein };
 }
-// "Fits what's left": while protein is short of its target and calories remain, the foods that fit in the
-// calories left, most protein per calorie first (ties: fewer calories). A food too small to matter (under
-// 10 g, or under the whole gap when the gap is smaller) is left out. Nothing once protein is hit.
-function gapFoods(foods, tot, t, n = 3){
-  if (!t) return { need:0, left:0, foods:[] };
-  const need = Math.round(t.proMin - tot.protein), left = Math.round(t.calMax - tot.cal);
-  if (need <= 0 || left <= 0) return { need: Math.max(0, need), left: Math.max(0, left), foods:[] };
-  const fit = foods.filter(f => f.cal > 0 && f.cal <= left && f.protein >= Math.min(need, 10));
-  fit.sort((a, b) => b.protein / b.cal - a.protein / a.cal || a.cal - b.cal);
-  return { need, left, foods: fit.slice(0, n) };
-}
 // Saving a custom food whose name is already in My foods updates that food instead of adding a twin.
 function upsertFood(list, food){
   const key = food.name.trim().toLowerCase();
@@ -775,20 +754,9 @@ function renderAdd(){
   } else {
     // Favorites only: the 6 most-logged foods of the last two weeks. Everything else is found by search
     // (Tim, 2026-12-13), so a longer food list never pushes anything down.
-    html = gapHTML() + `<div class="list-card"><ul class="list">${favorites().map(foodRow).join('')}</ul></div>`;
+    html = `<div class="list-card"><ul class="list">${favorites().map(foodRow).join('')}</ul></div>`;
   }
   $('#addArea').innerHTML = html;
-}
-// "Fits what's left" chips above the favorites: today only, with targets set, while protein is short.
-function gapHTML(){
-  if (viewKey !== todayKey || !state.settings) return '';
-  const d = state.days[viewKey];
-  const g = gapFoods(allFoods(), totals(d && d.entries), state.settings);
-  if (!g.foods.length) return '';
-  return `<div class="gap"><p class="gap-head num">Fits what's left · ${fmt(g.need)} g to go, ${fmt(g.left)} cal</p><div class="chips">`
-    + g.foods.map(f => `<button class="chip" type="button" data-food="${esc(f.id)}" aria-label="Log ${esc(f.name)}, ${fmt(f.cal)} cal, ${fmt(f.protein)} g protein">`
-      + `${esc(f.name)} <span class="num"><span class="p">${fmt(f.protein)} g</span> · ${fmt(f.cal)}</span></button>`).join('')
-    + `</div></div>`;
 }
 function renderEaten(){
   const d = state.days[viewKey];
@@ -1126,14 +1094,6 @@ function runTests(){
     const r = ['salad 640 32', '640 32', '640cal 32g', '2 eggs 140 12', '2 eggs', 'chicken 4 oz', 'chicken 140', 'shake 30 160', 'x 5000 30'].map(parseQuickAdd);
     return eq(r, [{ name:'salad', cal:640, protein:32 }, { name:'Quick add', cal:640, protein:32 }, { name:'Quick add', cal:640, protein:32 },
       { name:'2 eggs', cal:140, protein:12 }, null, null, null, null, null]);
-  });
-  T('fits what\'s left: most protein per calorie within the calories left; nothing too small, nothing once hit', () => {
-    const fs = [{ id:'pz', cal:405, protein:16 }, { id:'ew', cal:125, protein:26 }, { id:'sc', cal:80, protein:7 }, { id:'wh', cal:120, protein:24 },
-                { id:'ap', cal:95, protein:0 }, { id:'st', cal:45, protein:1 }, { id:'cb', cal:280, protein:30 }];
-    const g = gapFoods(fs, { cal:1900, protein:110 }, T1);
-    return eq([g.need, g.left, g.foods.map(f => f.id), gapFoods(fs, { cal:2150, protein:60 }, T1).foods.length, gapFoods(fs, { cal:2195, protein:128 }, T1).foods.map(f => f.id),
-      gapFoods(fs, { cal:1500, protein:140 }, T1).foods.length, gapFoods(fs, { cal:2300, protein:50 }, T1).foods.length, gapFoods(fs, { cal:0, protein:0 }, null).foods.length],
-      [20, 300, ['ew', 'wh', 'cb'], 0, [], 0, 0, 0]);
   });
   T('saving a custom food whose name is already in My foods updates it, no twin', () => {
     const list = [{ id:'c-1', name:'Forage salad', cal:640, protein:32 }];

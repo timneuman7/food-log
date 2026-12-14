@@ -17,7 +17,16 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(networkFirst(req));
+  const url = new URL(req.url);
+  url.search = '';                       // ?selftest / ?v= share one cached copy
+  // The download keeps going after the 4 s fallback and still refreshes the cache,
+  // so a slow connection gets the new page on the next open instead of never.
+  const net = fetch(req.url, { cache: 'no-cache' }).then(async res => {
+    if (res && res.ok) await (await caches.open(CACHE)).put(url.href, res.clone());
+    return res;
+  });
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(networkFirst(req, url, net));
 });
 
 function withTimeout(p, ms) {
@@ -26,14 +35,10 @@ function withTimeout(p, ms) {
     p.then(v => { clearTimeout(t); resolve(v); }, err => { clearTimeout(t); reject(err); });
   });
 }
-async function networkFirst(req) {
+async function networkFirst(req, url, net) {
   const cache = await caches.open(CACHE);
-  const url = new URL(req.url);
-  url.search = '';                       // ?selftest / ?v= share one cached copy
   try {
-    const res = await withTimeout(fetch(req.url, { cache: 'no-cache' }), 4000);
-    if (res && res.ok) await cache.put(url.href, res.clone());
-    return res;
+    return await withTimeout(net, 4000);
   } catch (err) {
     const hit = await cache.match(url.href);
     if (hit) return hit;
