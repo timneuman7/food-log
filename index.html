@@ -30,6 +30,7 @@
    ── STAYS DELETED · red for "over". Going over calories is never shown as a
       failure (tracker skill: never frame a high day as a failure). No streaks.
    ── revisions (last 5)
+      2026-12-13 · Add food: search + Something else + 6 favorites; All foods list removed (Tim)
       2026-12-13 · Today: Add food | Eaten switch, one panel at a time (Tim's pick, mockups/TODAY-DECISIONS.html)
       2026-12-13 · v1 built (Claude)
    ══ Contradicting a line above → ask Tim first (ui-look anti-drift rule). ══════ */
@@ -124,9 +125,6 @@ ul.list li + li{border-top:1px solid var(--line)}
 .list-card ul.list{margin:0}
 .muted{color:var(--ink-muted);font-size:var(--fs-sm)}
 .empty{color:var(--ink-muted);font-size:var(--fs-sm);padding:var(--sp-4) var(--sp-1);margin:0}
-details.all{margin-top:var(--sp-3)}
-details.all summary{cursor:pointer;color:var(--ink-muted);font-size:var(--fs-sm);padding:var(--sp-2) var(--sp-1);min-height:44px;display:flex;align-items:center}
-.grp{font-size:var(--fs-xs);color:var(--ink-faint);font-weight:600;padding:var(--sp-3) var(--sp-1) var(--sp-1)}
 
 .btn{min-height:44px;padding:0 var(--sp-4);border-radius:var(--r-pill);border:1px solid var(--line-strong);
   background:var(--surface);cursor:pointer;font-weight:600}
@@ -217,7 +215,6 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
 
     <section id="addSec">
       <input id="q" type="search" placeholder="Search foods" autocomplete="off" enterkeyhint="search" aria-label="Search foods">
-      <div id="addArea"></div>
       <button class="btn wide" id="otherBtn" type="button">+ Something else</button>
       <form id="otherForm" class="card form f" hidden novalidate>
         <div class="fgrid">
@@ -231,6 +228,7 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
         <p class="field-err" id="oErr" hidden></p>
         <div class="btn-row"><button class="btn primary" type="submit">Add</button><button class="btn quiet" type="button" id="oCancel">Cancel</button></div>
       </form>
+      <div id="addArea"></div>
     </section>
 
     <section id="eatSec" hidden>
@@ -303,6 +301,7 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
   "foods": [
     {"id":"yogurt-bowl","group":"Meals","name":"Yogurt bowl","portion":"¾ cup Greek yogurt + ½ cup mango + ½ cup blueberries","cal":185,"protein":18,"src":"typical"},
     {"id":"chipotle-bowl","group":"Meals","name":"Chipotle bowl","portion":"Steak, white rice, black beans, guac, cheese, fajita veg, lettuce, mild salsa","cal":880,"protein":43,"src":"confirmed"},
+    {"id":"cappuccino","group":"Drinks","name":"Cappuccino","portion":"8 oz whole milk + espresso","cal":155,"protein":8,"src":"typical"},
     {"id":"chicken-breast","group":"Proteins","name":"Chicken breast","portion":"4 oz cooked, skinless","cal":185,"protein":35,"src":"typical"},
     {"id":"salmon","group":"Proteins","name":"Salmon","portion":"4 oz cooked","cal":235,"protein":25,"src":"typical"},
     {"id":"kirkland-greek-yogurt","group":"Proteins","name":"Kirkland Greek yogurt, plain nonfat","portion":"¾ cup (170 g)","cal":90,"protein":17,"src":"typical"},
@@ -312,7 +311,28 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
     {"id":"white-rice","group":"Grains","name":"White rice","portion":"1 cup cooked","cal":205,"protein":4,"src":"typical"},
     {"id":"roasted-veg","group":"Veg & fruit","name":"Roasted vegetables","portion":"1 cup, ~1 tsp oil","cal":120,"protein":3,"src":"typical"},
     {"id":"mango","group":"Veg & fruit","name":"Mango","portion":"1 cup chunks","cal":100,"protein":1,"src":"typical"},
-    {"id":"blueberries","group":"Veg & fruit","name":"Blueberries","portion":"1 cup","cal":85,"protein":1,"src":"typical"}
+    {"id":"blueberries","group":"Veg & fruit","name":"Blueberries","portion":"1 cup","cal":85,"protein":1,"src":"typical"},
+    {"id":"whole-milk","group":"Drinks","name":"Whole milk","portion":"1 cup (8 oz)","cal":150,"protein":8,"src":"typical"},
+    {"id":"whey-shake","group":"Drinks","name":"Whey protein shake","portion":"1 scoop with water (brands vary)","cal":120,"protein":24,"src":"typical"},
+    {"id":"eggs","group":"Proteins","name":"Eggs","portion":"2 large","cal":145,"protein":13,"src":"typical"},
+    {"id":"egg-whites","group":"Proteins","name":"Egg whites","portion":"1 cup liquid","cal":125,"protein":26,"src":"typical"},
+    {"id":"cottage-cheese","group":"Proteins","name":"Cottage cheese, 2%","portion":"1 cup","cal":185,"protein":24,"src":"typical"},
+    {"id":"ground-beef-90","group":"Proteins","name":"Ground beef, 90% lean","portion":"4 oz cooked","cal":245,"protein":29,"src":"typical"},
+    {"id":"tuna-can","group":"Proteins","name":"Tuna, canned in water","portion":"1 can (5 oz), drained","cal":100,"protein":22,"src":"typical"},
+    {"id":"shrimp","group":"Proteins","name":"Shrimp","portion":"4 oz cooked","cal":110,"protein":27,"src":"typical"},
+    {"id":"oatmeal","group":"Grains","name":"Oatmeal","portion":"½ cup dry oats, made with water","cal":150,"protein":5,"src":"typical"},
+    {"id":"pasta","group":"Grains","name":"Pasta","portion":"1 cup cooked","cal":220,"protein":8,"src":"typical"},
+    {"id":"wheat-bread","group":"Grains","name":"Whole wheat bread","portion":"1 slice","cal":80,"protein":4,"src":"typical"},
+    {"id":"black-beans","group":"Grains","name":"Black beans","portion":"½ cup cooked","cal":115,"protein":8,"src":"typical"},
+    {"id":"sweet-potato","group":"Veg & fruit","name":"Sweet potato","portion":"1 medium, baked","cal":105,"protein":2,"src":"typical"},
+    {"id":"broccoli","group":"Veg & fruit","name":"Broccoli","portion":"1 cup cooked","cal":55,"protein":4,"src":"typical"},
+    {"id":"banana","group":"Veg & fruit","name":"Banana","portion":"1 medium","cal":105,"protein":1,"src":"typical"},
+    {"id":"apple","group":"Veg & fruit","name":"Apple","portion":"1 medium","cal":95,"protein":0,"src":"typical"},
+    {"id":"avocado","group":"Veg & fruit","name":"Avocado","portion":"½ medium","cal":115,"protein":1,"src":"typical"},
+    {"id":"almonds","group":"Snacks","name":"Almonds","portion":"1 oz (about 23)","cal":165,"protein":6,"src":"typical"},
+    {"id":"peanut-butter","group":"Snacks","name":"Peanut butter","portion":"2 tbsp","cal":190,"protein":7,"src":"typical"},
+    {"id":"string-cheese","group":"Snacks","name":"String cheese","portion":"1 stick","cal":80,"protein":7,"src":"typical"},
+    {"id":"hummus","group":"Snacks","name":"Hummus","portion":"2 tbsp","cal":70,"protein":2,"src":"typical"}
   ]
 }
 </script>
@@ -583,13 +603,9 @@ function renderAdd(){
   } else if (!foods.length) {
     html = `<p class="empty">No foods yet. Use <b>Something else</b> to add one.</p>`;
   } else {
-    const usual = usualFoods(state.days, todayKey, foods);
-    const groups = {};
-    for (const f of foods) (groups[f.group || 'My foods'] = groups[f.group || 'My foods'] || []).push(f);
-    const allHtml = Object.entries(groups).map(([g, fs]) => `<div class="grp">${esc(g)}</div><ul class="list">${fs.map(foodRow).join('')}</ul>`).join('');
-    const wasOpen = document.querySelector('details.all') && document.querySelector('details.all').open;
-    html = `<div class="list-card"><ul class="list">${usual.map(foodRow).join('')}</ul></div>`
-         + `<details class="all"${wasOpen ? ' open' : ''}><summary>All foods (${foods.length})</summary><div class="list-card">${allHtml}</div></details>`;
+    // Favorites only: the 6 most-logged foods of the last two weeks. Everything else is found by search
+    // (Tim, 2026-12-13), so a longer food list never pushes anything down.
+    html = `<div class="list-card"><ul class="list">${usualFoods(state.days, todayKey, foods).map(foodRow).join('')}</ul></div>`;
   }
   $('#addArea').innerHTML = html;
 }
