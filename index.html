@@ -30,6 +30,7 @@
    ── STAYS DELETED · red for "over". Going over calories is never shown as a
       failure (tracker skill: never frame a high day as a failure). No streaks.
    ── revisions (last 5)
+      2026-12-14 · Test-and-improve run: "Fits what's left" chips, quick add, 44px toast/notice/check rows, footer → ink-muted, ▾ on Eaten rows (Claude, provisional)
       2026-12-13 · Add food: search + Something else + 6 favorites; All foods list removed (Tim)
       2026-12-13 · Today: Add food | Eaten switch, one panel at a time (Tim's pick, mockups/TODAY-DECISIONS.html)
       2026-12-13 · v1 built (Claude)
@@ -114,7 +115,7 @@ ul.list li + li{border-top:1px solid var(--line)}
   min-height:52px;padding:var(--sp-2) var(--sp-1);border:0;background:none;cursor:pointer}
 .food:active,.e-main:active{background:var(--surface-2)}
 .f-name{flex:1;min-width:0}
-.f-name b{font-weight:600}
+.f-name b{font-weight:600;overflow-wrap:anywhere}
 .f-portion{display:block;font-size:var(--fs-xs);color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .f-macros{font-size:var(--fs-sm);color:var(--ink-muted);white-space:nowrap;text-align:right}
 .f-macros .p{color:var(--accent);font-weight:600}
@@ -141,7 +142,7 @@ ul.list li + li{border-top:1px solid var(--line)}
 .f label,.f .lbl{display:block;font-size:var(--fs-sm);color:var(--ink-muted);margin-bottom:var(--sp-1)}
 .f input[type=text],.f input[type=number]{width:100%;height:44px;padding:0 var(--sp-3);border:1px solid var(--line-strong);
   border-radius:var(--r-2);background:var(--surface)}
-.check{display:flex;align-items:center;gap:var(--sp-2);min-height:36px;font-size:var(--fs-sm)}
+.check{display:flex;align-items:center;gap:var(--sp-2);min-height:44px;font-size:var(--fs-sm)}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
 
 /* Add food | Eaten switch — one panel at a time (Tim's pick 2026-12-13, mockups/TODAY-DECISIONS.html) */
@@ -156,8 +157,21 @@ ul.list li + li{border-top:1px solid var(--line)}
 .e-tools{display:flex;gap:var(--sp-2);padding:0 var(--sp-1) var(--sp-3);align-items:center}
 .e-tools .btn{min-width:56px}
 .e-tools .spacer{flex:1}
+.chev{flex:none;width:14px;text-align:center;color:var(--ink-faint);font-size:var(--fs-xs);transition:transform var(--t-fast) var(--ease-out)}
+.e-main[aria-expanded="true"] .chev{transform:rotate(180deg)}
 
-footer{margin-top:var(--sp-6);font-size:var(--fs-xs);color:var(--ink-faint);text-align:center;line-height:1.8}
+/* "Fits what's left" — foods that close today's protein gap within the calories left */
+.gap{margin-top:var(--sp-3)}
+.gap-head{margin:0 var(--sp-1) var(--sp-2);font-size:var(--fs-xs);color:var(--ink-muted);font-weight:600}
+.chips{display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-4)}
+.chips::-webkit-scrollbar{display:none}
+.chip{min-height:44px;padding:0 var(--sp-3);border:1px solid var(--line-strong);border-radius:var(--r-pill);background:var(--surface);
+  font-weight:600;cursor:pointer;flex:none;white-space:nowrap}
+.chip:active{background:var(--surface-2)}
+.chip .num{font-weight:400;color:var(--ink-muted);font-size:var(--fs-sm)}
+.chip .p{color:var(--accent);font-weight:600}
+
+footer{margin-top:var(--sp-6);font-size:var(--fs-xs);color:var(--ink-muted);text-align:center;line-height:1.8}
 footer button{border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:inherit;padding:var(--sp-1)}
 .tests.fail{color:var(--bad);font-weight:600}
 #testlist{text-align:left;font-size:var(--fs-xs);color:var(--ink-muted);white-space:pre-wrap;margin-top:var(--sp-2)}
@@ -168,19 +182,21 @@ footer button{border:0;background:none;color:inherit;text-decoration:underline;c
 .set h3{font-size:var(--fs-md);margin:0 0 var(--sp-2)}
 .set p{margin:0 0 var(--sp-2)}
 .saved-msg{color:var(--ok);font-size:var(--fs-sm);font-weight:600}
-textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--fs-xs)/1.4 ui-monospace,"Cascadia Mono",monospace;
+textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:16px/1.4 ui-monospace,"Cascadia Mono",monospace;
   border:1px solid var(--line-strong);border-radius:var(--r-2);padding:var(--sp-2);background:var(--surface-2)}
 
 /* notices + toast */
 .notice{background:var(--bad-soft);color:var(--bad);border-radius:var(--r-2);padding:var(--sp-3);font-size:var(--fs-sm);margin-top:var(--sp-2);display:flex;gap:var(--sp-2);align-items:flex-start}
 .notice span{flex:1}
-.notice button{border:0;background:none;color:inherit;font-weight:700;cursor:pointer;padding:0 var(--sp-1)}
-#toast{position:fixed;left:50%;bottom:calc(var(--sp-4) + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+.notice .x{border:0;background:none;color:inherit;font-weight:700;cursor:pointer;min-width:44px;min-height:44px;
+  margin:calc(-1 * var(--sp-3)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3)) 0}
+.notice .act{margin-top:var(--sp-2);color:var(--bad);border-color:var(--bad)}
+#toast{position:fixed;left:var(--sp-4);right:var(--sp-4);margin:0 auto;width:fit-content;bottom:calc(var(--sp-4) + env(safe-area-inset-bottom));transform:translateY(20px);
   background:var(--ink);color:var(--surface);border-radius:var(--r-pill);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
   display:flex;align-items:center;gap:var(--sp-3);box-shadow:var(--e-2);opacity:0;pointer-events:none;visibility:hidden;
   transition:opacity var(--t-base) var(--ease-out),transform var(--t-base) var(--ease-out),visibility 0s linear var(--t-base);max-width:calc(100vw - 32px);font-size:var(--fs-sm)}
-#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;visibility:visible;transition-delay:0s}
-#toast button{border:0;background:rgba(255,255,255,.14);color:inherit;border-radius:var(--r-pill);min-height:36px;padding:0 var(--sp-3);font-weight:700;cursor:pointer}
+#toast.show{opacity:1;transform:translateY(0);pointer-events:auto;visibility:visible;transition-delay:0s}
+#toast button{border:0;background:rgba(255,255,255,.14);color:inherit;border-radius:var(--r-pill);min-height:44px;padding:0 var(--sp-3);font-weight:700;cursor:pointer;flex:none}
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
 </style>
 </head>
@@ -218,10 +234,10 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
       <button class="btn wide" id="otherBtn" type="button">+ Something else</button>
       <form id="otherForm" class="card form f" hidden novalidate>
         <div class="fgrid">
-          <div class="span2"><label for="oName">What was it?</label><input type="text" id="oName" autocomplete="off" placeholder="Forage salad"></div>
+          <div class="span2"><label for="oName">What was it?</label><input type="text" id="oName" autocomplete="off" placeholder="e.g. Forage salad"></div>
           <div><label for="oCal">Calories</label><input type="number" id="oCal" inputmode="numeric" min="0"></div>
           <div><label for="oPro">Protein (g)</label><input type="number" id="oPro" inputmode="decimal" min="0"></div>
-          <div class="span2"><label for="oPortion">Portion (optional)</label><input type="text" id="oPortion" autocomplete="off" placeholder="1 bowl"></div>
+          <div class="span2"><label for="oPortion">Portion (optional)</label><input type="text" id="oPortion" autocomplete="off" placeholder="e.g. 1 bowl"></div>
         </div>
         <label class="check"><input type="checkbox" id="oSave" checked> Save to my foods for next time</label>
         <label class="check"><input type="checkbox" id="oEst" checked> These numbers are a rough estimate</label>
@@ -297,7 +313,7 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
 -->
 <script id="food-defaults" type="application/json">
 {
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "foods": [
     {"id":"yogurt-bowl","group":"Meals","name":"Yogurt bowl","portion":"¾ cup Greek yogurt + ½ cup mango + ½ cup blueberries","cal":185,"protein":18,"src":"typical"},
     {"id":"chipotle-bowl","group":"Meals","name":"Chipotle bowl","portion":"Steak, white rice, black beans, guac, cheese, fajita veg, lettuce, mild salsa","cal":880,"protein":43,"src":"confirmed"},
@@ -332,7 +348,37 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
     {"id":"almonds","group":"Snacks","name":"Almonds","portion":"1 oz (about 23)","cal":165,"protein":6,"src":"typical"},
     {"id":"peanut-butter","group":"Snacks","name":"Peanut butter","portion":"2 tbsp","cal":190,"protein":7,"src":"typical"},
     {"id":"string-cheese","group":"Snacks","name":"String cheese","portion":"1 stick","cal":80,"protein":7,"src":"typical"},
-    {"id":"hummus","group":"Snacks","name":"Hummus","portion":"2 tbsp","cal":70,"protein":2,"src":"typical"}
+    {"id":"hummus","group":"Snacks","name":"Hummus","portion":"2 tbsp","cal":70,"protein":2,"src":"typical"},
+    {"id":"turkey-breast","group":"Proteins","name":"Turkey breast, roasted","portion":"4 oz cooked, no skin","cal":165,"protein":34,"src":"typical"},
+    {"id":"sirloin-steak","group":"Proteins","name":"Sirloin steak","portion":"4 oz cooked, lean, fat trimmed","cal":215,"protein":34,"src":"typical"},
+    {"id":"pork-tenderloin","group":"Proteins","name":"Pork tenderloin","portion":"4 oz cooked","cal":160,"protein":30,"src":"typical"},
+    {"id":"chicken-thigh","group":"Proteins","name":"Chicken thigh","portion":"4 oz cooked, skinless","cal":205,"protein":28,"src":"typical"},
+    {"id":"ground-turkey-93","group":"Proteins","name":"Ground turkey, 93% lean","portion":"4 oz cooked","cal":240,"protein":31,"src":"typical"},
+    {"id":"cod","group":"Proteins","name":"Cod","portion":"4 oz cooked","cal":120,"protein":26,"src":"typical"},
+    {"id":"tofu-firm","group":"Proteins","name":"Tofu, firm","portion":"½ cup (126 g)","cal":100,"protein":11,"src":"typical"},
+    {"id":"deli-turkey","group":"Proteins","name":"Deli turkey","portion":"2 oz sliced","cal":60,"protein":8,"src":"typical"},
+    {"id":"beef-jerky","group":"Snacks","name":"Beef jerky","portion":"1 oz","cal":115,"protein":9,"src":"typical"},
+    {"id":"cheddar","group":"Snacks","name":"Cheddar cheese","portion":"1 oz","cal":115,"protein":6,"src":"typical"},
+    {"id":"edamame","group":"Veg & fruit","name":"Edamame","portion":"1 cup, frozen, cooked","cal":190,"protein":18,"src":"typical"},
+    {"id":"baked-potato","group":"Veg & fruit","name":"Baked potato","portion":"1 medium, with skin","cal":160,"protein":4,"src":"typical"},
+    {"id":"brown-rice","group":"Grains","name":"Brown rice","portion":"1 cup cooked","cal":250,"protein":6,"src":"typical"},
+    {"id":"quinoa","group":"Grains","name":"Quinoa","portion":"1 cup cooked","cal":220,"protein":8,"src":"typical"},
+    {"id":"lentils","group":"Grains","name":"Lentils","portion":"½ cup cooked","cal":115,"protein":9,"src":"typical"},
+    {"id":"flour-tortilla","group":"Grains","name":"Flour tortilla","portion":"1 medium (7–8 in)","cal":150,"protein":4,"src":"typical"},
+    {"id":"corn-tortilla","group":"Grains","name":"Corn tortilla","portion":"1 (6 in)","cal":60,"protein":1,"src":"typical"},
+    {"id":"bagel","group":"Grains","name":"Bagel, plain","portion":"1 medium (3½–4 in)","cal":275,"protein":11,"src":"typical"},
+    {"id":"skim-milk","group":"Drinks","name":"Skim milk","portion":"1 cup (8 oz)","cal":85,"protein":8,"src":"typical"},
+    {"id":"milk-2pct","group":"Drinks","name":"2% milk","portion":"1 cup (8 oz)","cal":120,"protein":8,"src":"typical"},
+    {"id":"fairlife-2pct","group":"Drinks","name":"Fairlife 2% ultra-filtered milk","portion":"1 cup (240 ml)","cal":120,"protein":13,"src":"typical"},
+    {"id":"beer","group":"Drinks","name":"Beer, regular","portion":"12 oz can","cal":155,"protein":2,"src":"typical"},
+    {"id":"light-beer","group":"Drinks","name":"Light beer","portion":"12 oz can or bottle","cal":105,"protein":1,"src":"typical"},
+    {"id":"red-wine","group":"Drinks","name":"Red wine","portion":"5 oz glass","cal":125,"protein":0,"src":"typical"},
+    {"id":"strawberries","group":"Veg & fruit","name":"Strawberries","portion":"1 cup whole","cal":45,"protein":1,"src":"typical"},
+    {"id":"orange","group":"Veg & fruit","name":"Orange","portion":"1 navel orange","cal":70,"protein":1,"src":"typical"},
+    {"id":"grapes","group":"Veg & fruit","name":"Grapes","portion":"1 cup","cal":105,"protein":1,"src":"typical"},
+    {"id":"olive-oil","group":"Snacks","name":"Olive oil","portion":"1 tbsp","cal":120,"protein":0,"src":"typical"},
+    {"id":"butter","group":"Snacks","name":"Butter","portion":"1 tbsp","cal":100,"protein":0,"src":"typical"},
+    {"id":"frozen-pizza","group":"Meals","name":"Frozen cheese pizza","portion":"⅓ of a 15 oz pizza","cal":405,"protein":16,"src":"typical"}
   ]
 }
 </script>
@@ -382,6 +428,7 @@ function totals(entries){
 }
 function stepQty(q, d){ return Math.max(0.5, Math.round((q + d) * 2) / 2); }
 function qtyText(q){
+  if (Math.round(q * 2) !== q * 2) return String(Math.round(q * 100) / 100);   // only a restored file can hold these
   const whole = Math.floor(q), half = q - whole >= 0.5;
   return (whole ? String(whole) : '') + (half ? '½' : '');
 }
@@ -412,16 +459,21 @@ function weightAvg(days, key, span = 7){
 function parseWeight(s){
   s = String(s == null ? '' : s).trim().replace(',', '.');
   if (!s) return null;
+  if (!/^\d+(\.\d*)?$/.test(s)) return NaN;          // plain digits only: no "0x100", "1e2" or "-5"
   const n = Number(s);
   if (!Number.isFinite(n) || n < 50 || n > 700) return NaN;
   return round1(n);
 }
-function usualFoods(days, todayKey, foods, n = 6, windowDays = 14){
+function useCounts(days, todayKey, windowDays = 14){
   const counts = {};
   for (let i = 0; i < windowDays; i++) {
     const d = days[keyAdd(todayKey, -i)];
     if (d) for (const e of d.entries || []) if (e.foodId) counts[e.foodId] = (counts[e.foodId] || 0) + 1;
   }
+  return counts;
+}
+function usualFoods(days, todayKey, foods, n = 6, windowDays = 14){
+  const counts = useCounts(days, todayKey, windowDays);
   const order = new Map(foods.map((f, i) => [f.id, i]));
   const used = foods.filter(f => counts[f.id] > 0)
     .sort((a, b) => counts[b.id] - counts[a.id] || order.get(a.id) - order.get(b.id));
@@ -429,10 +481,53 @@ function usualFoods(days, todayKey, foods, n = 6, windowDays = 14){
   for (const f of foods) { if (out.length >= n) break; if (!out.includes(f)) out.push(f); }
   return out;
 }
-function searchFoods(foods, q){
-  const words = String(q).toLowerCase().trim().split(/\s+/).filter(Boolean);
+// Every word must match the name or the portion. Order: name starts with the search, a name word starts
+// with every word, the name holds every word, then portion-only matches; inside a tier, the most logged
+// lately first, then list order. Stray punctuation ("chicken.") is ignored.
+function searchFoods(foods, q, counts = {}){
+  const words = String(q).toLowerCase().replace(/[.,;:!?"()]/g, ' ').trim().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return foods.filter(f => { const hay = (f.name + ' ' + (f.portion || '')).toLowerCase(); return words.every(w => hay.includes(w)); });
+  const tier = f => {
+    const name = f.name.toLowerCase();
+    if (name.startsWith(words[0]) && words.every(w => name.includes(w))) return 0;
+    const starts = name.split(/[^a-z0-9%½¾]+/).filter(Boolean);
+    if (words.every(w => starts.some(s => s.startsWith(w)))) return 1;
+    return words.every(w => name.includes(w)) ? 2 : 3;
+  };
+  return foods.map((f, i) => ({ f, i }))
+    .filter(({ f }) => { const hay = (f.name + ' ' + (f.portion || '')).toLowerCase(); return words.every(w => hay.includes(w)); })
+    .map(x => Object.assign(x, { t: tier(x.f), n: counts[x.f.id] || 0 }))
+    .sort((a, b) => a.t - b.t || b.n - a.n || a.i - b.i)
+    .map(x => x.f);
+}
+// Quick add from the search box: "salad 640 32" (or "640cal 32g") = name, calories, protein. Calories first;
+// a protein that couldn't fit in the calories (over 4 cal a gram) is read as a typo and not offered.
+function parseQuickAdd(q){
+  const m = String(q).trim().match(/^(.*?)\s*(\d{1,4})(?:\s*k?cal\b)?(?:\s*[,/|]\s*|\s+)(\d{1,3}(?:\.\d)?)\s*(?:g|p)?$/i);
+  if (!m) return null;
+  const name = m[1].replace(/[\s,|:–—-]+$/, '').trim() || 'Quick add';
+  const cal = Number(m[2]), protein = Number(m[3]);
+  if (!(cal > 0 && cal <= 3000 && protein <= 200 && protein * 4 <= cal * 1.1 + 10)) return null;
+  return { name, cal, protein };
+}
+// "Fits what's left": while protein is short of its target and calories remain, the foods that fit in the
+// calories left, most protein per calorie first (ties: fewer calories). A food too small to matter (under
+// 10 g, or under the whole gap when the gap is smaller) is left out. Nothing once protein is hit.
+function gapFoods(foods, tot, t, n = 3){
+  if (!t) return { need:0, left:0, foods:[] };
+  const need = Math.round(t.proMin - tot.protein), left = Math.round(t.calMax - tot.cal);
+  if (need <= 0 || left <= 0) return { need: Math.max(0, need), left: Math.max(0, left), foods:[] };
+  const fit = foods.filter(f => f.cal > 0 && f.cal <= left && f.protein >= Math.min(need, 10));
+  fit.sort((a, b) => b.protein / b.cal - a.protein / a.cal || a.cal - b.cal);
+  return { need, left, foods: fit.slice(0, n) };
+}
+// Saving a custom food whose name is already in My foods updates that food instead of adding a twin.
+function upsertFood(list, food){
+  const key = food.name.trim().toLowerCase();
+  const i = list.findIndex(f => f.id === food.id || f.name.trim().toLowerCase() === key);
+  const out = list.slice();
+  if (i >= 0) out[i] = Object.assign({}, food, { id: list[i].id }); else out.push(Object.assign({}, food));
+  return { list: out, id: i >= 0 ? list[i].id : food.id };
 }
 function validateTargets(t){
   const vals = [t.calMin, t.calMax, t.proMin, t.proMax];
@@ -443,7 +538,10 @@ function validateTargets(t){
 }
 function backupAge(last, nowISO){
   if (!last) return 'never';
-  const d = Math.floor((Date.parse(nowISO) - Date.parse(last)) / DAY_MS);
+  const a = new Date(last), b = new Date(nowISO);
+  if (isNaN(a) || isNaN(b)) return 'unknown';
+  // Calendar days on this device's clock: exported at 11 pm, checked at 8 am = "yesterday".
+  const d = Math.round((Date.parse(localKey(b)) - Date.parse(localKey(a))) / DAY_MS);
   if (d <= 0) return 'today';
   if (d === 1) return 'yesterday';
   return d + ' days ago';
@@ -454,27 +552,36 @@ function makeBackup(state, nowISO){
 function validateBackup(o){
   const bad = error => ({ ok:false, error });
   if (!o || o.app !== 'food-log') return bad('That file is not a Food Log backup.');
-  if (o.v !== 1) return bad('That backup is from a newer version of Food Log.');
+  if (o.v !== 1) return bad(typeof o.v === 'number' && o.v > 1 ? 'That backup is from a newer version of Food Log.' : 'That backup is damaged (it has no version).');
   if (!o.days || typeof o.days !== 'object' || Array.isArray(o.days)) return bad('The backup has no days in it.');
   if (!Array.isArray(o.customFoods)) return bad('The backup\'s food list is damaged.');
   for (const f of o.customFoods) if (!validFood(f) || typeof f.id !== 'string') return bad('The backup has a damaged food: ' + JSON.stringify(f && f.name));
   for (const [k, d] of Object.entries(o.days)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return bad('The backup has a bad date: ' + k);
-    if (!d || !Array.isArray(d.entries)) return bad('The backup\'s ' + k + ' is damaged.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || keyAdd(k, 0) !== k) return bad('The backup has a bad date: ' + k);
+    if (!d || typeof d !== 'object' || !Array.isArray(d.entries)) return bad('The backup\'s ' + k + ' is damaged.');
     if (d.weight != null && !(Number.isFinite(d.weight) && d.weight > 0)) return bad('The backup\'s weight on ' + k + ' is damaged.');
-    for (const e of d.entries) if (!validFood(e) || !(Number.isFinite(e.qty) && e.qty > 0)) return bad('The backup has a damaged entry on ' + k + '.');
+    for (const e of d.entries) if (!validFood(e) || typeof e.id !== 'string' || !(Number.isFinite(e.qty) && e.qty > 0)) return bad('The backup has a damaged entry on ' + k + '.');
   }
-  if (o.settings != null && validateTargets(o.settings)) return bad('The backup\'s targets are damaged.');
-  return { ok:true, state: { v:1, settings: o.settings || null, customFoods: o.customFoods, days: o.days, lastBackup: o.exportedAt || null } };
+  if (o.settings != null && (typeof o.settings !== 'object' || validateTargets(o.settings))) return bad('The backup\'s targets are damaged.');
+  const when = typeof o.exportedAt === 'string' && !isNaN(Date.parse(o.exportedAt)) ? o.exportedAt : null;
+  return { ok:true, state: { v:1, settings: o.settings || null, customFoods: o.customFoods, days: o.days, lastBackup: when } };
 }
+// The stored log gets the same deep check as a backup: anything that would crash a render, show NaN, or
+// silently drop new entries (days saved as an array) is treated as unreadable — kept aside, never overwritten.
 function parseState(raw){
   if (raw == null) return { state: blankState(), corrupt:false };
   try {
     const s = JSON.parse(raw);
-    if (s && s.v === 1 && s.days && typeof s.days === 'object' && Array.isArray(s.customFoods))
-      return { state: Object.assign(blankState(), s), corrupt:false };
+    if (s && s.v === 1) {
+      const r = validateBackup({ app:'food-log', v:1, settings: s.settings, customFoods: s.customFoods, days: s.days });
+      if (r.ok) return { state: Object.assign(blankState(), s), corrupt:false };
+    }
   } catch (e) { /* fall through — reported by the caller */ }
   return { state: blankState(), corrupt:true };
+}
+// Where an unreadable log is kept: foodlog.v1.corrupt, unless an older, different copy already sits there.
+function corruptSlot(existing, raw, nowMs){
+  return existing == null || existing === raw ? KEY + '.corrupt' : KEY + '.corrupt.' + nowMs;
 }
 // The Add food | Eaten switch: today opens on Add (logging is the job); a past day opens on what was eaten.
 function defaultPanel(key, todayKey){ return key === todayKey ? 'add' : 'eaten'; }
@@ -500,12 +607,26 @@ let openEntry = null;
 let panel = defaultPanel(viewKey, todayKey);
 const pendingNotices = [];
 
-function notice(msg){
+// A notice already on screen is not stacked again. `action` = [button label, fn] for a one-step fix.
+function notice(msg, action){
+  if ([...$('#notices').children].some(b => b.dataset.msg === msg)) return;
   const box = document.createElement('div');
   box.className = 'notice';
-  box.innerHTML = `<span>${esc(msg)}</span><button type="button" aria-label="Dismiss">×</button>`;
-  box.querySelector('button').onclick = () => box.remove();
+  box.dataset.msg = msg;
+  box.innerHTML = `<span>${esc(msg)}${action ? `<br><button type="button" class="btn act">${esc(action[0])}</button>` : ''}</span><button type="button" class="x" aria-label="Dismiss">×</button>`;
+  box.querySelector('.x').onclick = () => box.remove();
+  if (action) box.querySelector('.act').onclick = async () => { if (await action[1]() !== false) box.remove(); };
   $('#notices').append(box);
+}
+// An unreadable log that could not be copied aside (no room) is held here, and nothing is saved over it
+// until it has been downloaded: saving would overwrite the only copy.
+let heldRaw = null;
+async function downloadHeld(){
+  try { await saveFile(`food-log-unreadable-${localKey(new Date())}.json`, heldRaw, 'Food Log: unreadable log'); }
+  catch (e) { if (e && e.name === 'AbortError') return false; notice('Download failed: ' + (e && e.message || e)); return false; }
+  heldRaw = null; toast('Saved. Logging works again.');
+  [...$('#notices').children].filter(b => b.dataset.msg.startsWith('Not saved:')).forEach(b => b.remove());
+  return true;
 }
 function load(){
   try { DEFAULTS = readDefaultsText($('#food-defaults').textContent); }
@@ -516,13 +637,32 @@ function load(){
   const r = parseState(raw);
   state = r.state;
   if (r.corrupt) {
-    try { localStorage.setItem(KEY + '.corrupt', raw); } catch (e) {}
-    pendingNotices.push('Your saved log could not be read, so the app started empty. The unreadable copy was kept under "' + KEY + '.corrupt". Restore a backup from Settings if you have one.');
+    let slot = null;
+    try {
+      const s = corruptSlot(localStorage.getItem(KEY + '.corrupt'), raw, Date.now());
+      localStorage.setItem(s, raw);
+      if (localStorage.getItem(s) === raw) slot = s;
+    } catch (e) { /* no room — handled below */ }
+    if (slot) pendingNotices.push('Your saved log could not be read, so the app started empty. The unreadable copy was kept under "' + slot + '". Restore a backup from Settings if you have one.');
+    else {
+      heldRaw = raw;
+      pendingNotices.push(['Your saved log could not be read, and there is no room on this device to keep a copy. It is still there, untouched. Download it before logging anything: nothing new is saved until you do.', ['Download the old log', downloadHeld]]);
+    }
   }
 }
 function save(){
+  if (heldRaw != null) { notice('Not saved: download the old log first (the message at the top).'); return false; }
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
-  catch (e) { notice('Could not save — this device\'s storage is full or blocked. The last change is not kept.'); return false; }
+  catch (e) { notice('Could not save — this device\'s storage is full or blocked. The last change was undone.'); return false; }
+}
+// Change state, save, and put everything back if the save fails, so the screen never shows a change that
+// was not kept (and a later save never writes it by surprise).
+function commit(change){
+  const before = JSON.stringify(state);
+  change();
+  if (save()) return true;
+  state = JSON.parse(before);
+  return false;
 }
 function day(k){ return state.days[k] || (state.days[k] = { entries:[], weight:null }); }
 function prune(k){ const d = state.days[k]; if (d && !d.entries.length && d.weight == null) delete state.days[k]; }
@@ -548,6 +688,7 @@ function render(){
 function renderHeader(){
   $('#dayName').textContent = dayName(viewKey, todayKey);
   $('#dayDate').textContent = keyDate(viewKey, {weekday:'short', month:'short', day:'numeric'});
+  $('#dayBtn').setAttribute('aria-label', dayName(viewKey, todayKey) + ', ' + keyDate(viewKey, {month:'long', day:'numeric'}) + (viewKey === todayKey ? '' : '. Jump to today'));
   $('#next').disabled = viewKey >= todayKey;
   renderPanel();
 }
@@ -558,7 +699,20 @@ function renderPanel(){
   $('#tabEaten').setAttribute('aria-pressed', panel === 'eaten');
 }
 function setPanel(p){ panel = p; renderPanel(); }
-function goToDay(key){ viewKey = key; openEntry = null; panel = defaultPanel(viewKey, todayKey); render(); }
+function goToDay(key){
+  if (document.activeElement === $('#wt')) $('#wt').blur();   // a typed weight commits to the day it was typed on
+  $('#wtErr').hidden = true;
+  viewKey = key; openEntry = null; panel = defaultPanel(viewKey, todayKey); render();
+}
+// The day can turn over while the app sits open: catch it on any tap, on return, and once a minute.
+function syncToday(){
+  const nt = localKey(new Date());
+  if (nt === todayKey) return false;
+  const wasToday = viewKey === todayKey;
+  todayKey = nt; favs = null;
+  if (wasToday) { viewKey = nt; openEntry = null; panel = defaultPanel(viewKey, todayKey); }
+  return true;
+}
 function meterHTML(kind, label, value, unit, t, min, max, verdict){
   let bar = '', foot = '';
   if (t) {
@@ -585,6 +739,18 @@ function renderWeight(){
   const a = weightAvg(state.days, viewKey);
   $('#wtAvg').textContent = a.n ? `7-day avg ${a.avg.toFixed(1)} · ${a.n} weigh-in${a.n === 1 ? '' : 's'}` : 'no weigh-ins this week';
 }
+// Favorites are worked out once per app open and day (not after every log), so rows never jump under the thumb.
+let favs = null;
+function favorites(){
+  const foods = allFoods();
+  if (favs && favs.key === todayKey) {
+    const list = favs.ids.map(findFood).filter(Boolean);
+    if (list.length >= Math.min(6, foods.length)) return list;
+  }
+  const list = usualFoods(state.days, todayKey, foods);
+  favs = { key: todayKey, ids: list.map(f => f.id) };
+  return list;
+}
 function foodRow(f){
   return `<li><button class="food" type="button" data-food="${esc(f.id)}">`
     + `<span class="f-name"><b>${esc(f.name)}</b>${f.est ? '<span class="est">est.</span>' : ''}<span class="f-portion">${esc(f.portion || '')}</span></span>`
@@ -596,18 +762,33 @@ function renderAdd(){
   const foods = allFoods();
   let html;
   if (q.trim()) {
-    const hits = searchFoods(foods, q);
-    html = hits.length
+    const hits = searchFoods(foods, q, useCounts(state.days, todayKey));
+    const quick = parseQuickAdd(q);
+    const qrow = quick ? `<div class="list-card"><ul class="list"><li><button class="food" type="button" data-quick="1">`
+      + `<span class="f-name"><b>Log “${esc(quick.name)}”</b><span class="est">est.</span><span class="f-portion">from what you typed</span></span>`
+      + `<span class="f-macros num">${fmt(quick.cal)} cal<br><span class="p">${fmt(quick.protein)} g</span></span><span class="plus" aria-hidden="true">+</span></button></li></ul></div>` : '';
+    html = qrow + (hits.length
       ? `<div class="list-card"><ul class="list">${hits.map(foodRow).join('')}</ul></div>`
-      : `<p class="empty">No food matches “${esc(q.trim())}”. Use <b>Something else</b> to add it with your own numbers.</p>`;
+      : quick ? '' : `<p class="empty">No food matches “${esc(q.trim())}”. Use <b>Something else</b> to add it with your own numbers, or type it with them: “salad 640 32”.</p>`);
   } else if (!foods.length) {
     html = `<p class="empty">No foods yet. Use <b>Something else</b> to add one.</p>`;
   } else {
     // Favorites only: the 6 most-logged foods of the last two weeks. Everything else is found by search
     // (Tim, 2026-12-13), so a longer food list never pushes anything down.
-    html = `<div class="list-card"><ul class="list">${usualFoods(state.days, todayKey, foods).map(foodRow).join('')}</ul></div>`;
+    html = gapHTML() + `<div class="list-card"><ul class="list">${favorites().map(foodRow).join('')}</ul></div>`;
   }
   $('#addArea').innerHTML = html;
+}
+// "Fits what's left" chips above the favorites: today only, with targets set, while protein is short.
+function gapHTML(){
+  if (viewKey !== todayKey || !state.settings) return '';
+  const d = state.days[viewKey];
+  const g = gapFoods(allFoods(), totals(d && d.entries), state.settings);
+  if (!g.foods.length) return '';
+  return `<div class="gap"><p class="gap-head num">Fits what's left · ${fmt(g.need)} g to go, ${fmt(g.left)} cal</p><div class="chips">`
+    + g.foods.map(f => `<button class="chip" type="button" data-food="${esc(f.id)}" aria-label="Log ${esc(f.name)}, ${fmt(f.cal)} cal, ${fmt(f.protein)} g protein">`
+      + `${esc(f.name)} <span class="num"><span class="p">${fmt(f.protein)} g</span> · ${fmt(f.cal)}</span></button>`).join('')
+    + `</div></div>`;
 }
 function renderEaten(){
   const d = state.days[viewKey];
@@ -622,7 +803,7 @@ function renderEaten(){
     const q = e.qty === 1 ? '' : `<span class="e-qty">× ${qtyText(e.qty)}</span>`;
     return `<li><button class="e-main" type="button" data-entry="${esc(e.id)}" aria-expanded="${open}">`
       + `<span class="f-name"><b>${esc(e.name)}</b>${q}${e.est ? '<span class="est">est.</span>' : ''}</span>`
-      + `<span class="f-macros num">${fmt(e.cal * e.qty)} cal<br><span class="p">${fmt(e.protein * e.qty)} g</span></span></button>`
+      + `<span class="f-macros num">${fmt(e.cal * e.qty)} cal<br><span class="p">${fmt(e.protein * e.qty)} g</span></span><span class="chev" aria-hidden="true">▾</span></button>`
       + (open ? `<div class="e-tools"><button class="btn" type="button" data-step="-0.5" data-id="${esc(e.id)}" aria-label="Half a portion less">−½</button>`
         + `<button class="btn" type="button" data-step="0.5" data-id="${esc(e.id)}" aria-label="Half a portion more">+½</button><span class="spacer"></span>`
         + `<button class="btn danger" type="button" data-remove="${esc(e.id)}">Remove</button></div>` : '')
@@ -655,31 +836,47 @@ function show(view){
 }
 
 /* ── handlers ── */
-function addFood(food){
+// Every add and remove carries the day it happened on, so Undo puts things back there even after ‹ or ›.
+function addFood(food, opts = {}){
+  const key = viewKey;
   const e = makeEntry(food, 1, newId('e'));
-  day(viewKey).entries.push(e);
-  if (!save()) { day(viewKey).entries.pop(); return; }
+  const ok = commit(() => {
+    if (opts.saveCustom) state.customFoods = upsertFood(state.customFoods, food).list;
+    day(key).entries.push(e);
+  });
+  if (!ok) { render(); return false; }
+  if (opts.saveCustom) favs = null;
   openEntry = null;
+  if (opts.clearSearch) $('#q').value = '';
   render();
-  toast(`Added ${food.name}`, () => removeEntry(e.id, true));
+  toast(`Added ${food.name}${key === todayKey ? '' : ' · ' + dayName(key, todayKey)}`, () => removeEntry(e.id, true, key));
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  return true;
 }
-function removeEntry(id, silent){
-  const d = state.days[viewKey]; if (!d) return;
-  const i = d.entries.findIndex(e => e.id === id); if (i < 0) return;
-  const [gone] = d.entries.splice(i, 1);
-  prune(viewKey); save(); render();
-  if (!silent) toast(`Removed ${gone.name}`, () => { day(viewKey).entries.splice(i, 0, gone); save(); render(); });
+function removeEntry(id, silent, key = viewKey){
+  const d = state.days[key]; if (!d) return false;
+  const i = d.entries.findIndex(e => e.id === id); if (i < 0) return false;
+  const gone = d.entries[i];
+  if (!commit(() => { state.days[key].entries.splice(i, 1); prune(key); })) { render(); return false; }
+  render();
+  if (!silent) toast(`Removed ${gone.name}${key === todayKey ? '' : ' · ' + dayName(key, todayKey)}`, () => {
+    commit(() => { const es = day(key).entries; es.splice(Math.min(i, es.length), 0, gone); });
+    render();
+  });
+  return true;
 }
 
+document.addEventListener('click', () => { if (syncToday() && !$('#v-today').hidden) render(); }, true);
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-food],[data-entry],[data-step],[data-remove],[data-go],[data-delfood]');
+  const t = ev.target.closest('[data-food],[data-quick],[data-entry],[data-step],[data-remove],[data-go],[data-delfood]');
   if (!t) return;
-  if (t.dataset.food) { const f = findFood(t.dataset.food); if (f) addFood(f); return; }
+  if (t.dataset.food) { const f = findFood(t.dataset.food); if (f) addFood(f, { clearSearch: !!$('#q').value.trim() }); return; }
+  if (t.dataset.quick) { logQuick(); return; }
   if (t.dataset.entry) { openEntry = openEntry === t.dataset.entry ? null : t.dataset.entry; renderEaten(); return; }
   if (t.dataset.step) {
-    const e = (state.days[viewKey] || {entries:[]}).entries.find(x => x.id === t.dataset.id);
-    if (e) { e.qty = stepQty(e.qty, Number(t.dataset.step)); save(); render(); }
+    const id = t.dataset.id, step = Number(t.dataset.step);
+    commit(() => { const e = (state.days[viewKey] || {entries:[]}).entries.find(x => x.id === id); if (e) e.qty = stepQty(e.qty, step); });
+    render();
     return;
   }
   if (t.dataset.remove) { openEntry = null; removeEntry(t.dataset.remove); return; }
@@ -687,10 +884,15 @@ document.addEventListener('click', ev => {
   if (t.dataset.delfood) {
     const f = state.customFoods.find(x => x.id === t.dataset.delfood);
     if (f && confirm(`Delete “${f.name}” from your foods? Days you already logged keep it.`)) {
-      state.customFoods = state.customFoods.filter(x => x !== f); save(); renderSettings();
+      if (commit(() => { state.customFoods = state.customFoods.filter(x => x.id !== f.id); })) favs = null;
+      renderSettings();
     }
   }
 });
+function logQuick(){
+  const p = parseQuickAdd($('#q').value);
+  if (p) addFood({ name: p.name, cal: p.cal, protein: p.protein, portion:'', est:true }, { clearSearch:true });
+}
 
 $('#prev').onclick = () => goToDay(keyAdd(viewKey, -1));
 $('#next').onclick = () => { if (viewKey < todayKey) goToDay(keyAdd(viewKey, 1)); };
@@ -700,20 +902,26 @@ $('#tabEaten').onclick = () => setPanel('eaten');
 $('#gear').onclick = () => show('settings');
 $('#back').onclick = () => show('today');
 $('#q').addEventListener('input', renderAdd);
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && parseQuickAdd($('#q').value)) { e.preventDefault(); logQuick(); } });
 
+// The weight belongs to the day that was on screen when the box was tapped, even if the day changes first.
+let wtKey = null;
+$('#wt').addEventListener('focus', () => { wtKey = viewKey; });
+$('#wt').addEventListener('blur', () => { wtKey = null; renderWeight(); });
 $('#wt').addEventListener('change', () => {
+  const key = wtKey || viewKey;
   const v = parseWeight($('#wt').value);
-  if (Number.isNaN(v)) { $('#wtErr').textContent = 'Type a weight in pounds, like 207.4.'; $('#wtErr').hidden = false; return; }
+  if (Number.isNaN(v)) { if (key === viewKey) { $('#wtErr').textContent = 'Type a weight in pounds, like 207.4.'; $('#wtErr').hidden = false; } return; }
   $('#wtErr').hidden = true;
-  day(viewKey).weight = v; prune(viewKey);
-  if (save()) { renderWeight(); if (v != null) toast('Weight saved'); }
+  if (commit(() => { day(key).weight = v; prune(key); })) { if (v != null) toast('Weight saved' + (key === todayKey ? '' : ' · ' + dayName(key, todayKey))); }
+  renderWeight();
 });
 $('#wt').addEventListener('keydown', e => { if (e.key === 'Enter') $('#wt').blur(); });
 
 $('#otherBtn').onclick = () => {
   const f = $('#otherForm');
   f.hidden = !f.hidden;
-  if (!f.hidden) { $('#oName').value = $('#q').value.trim(); $('#oErr').hidden = true; $('#oName').focus(); }
+  if (!f.hidden) { $('#oName').value = $('#q').value.trim(); $('#oSave').checked = true; $('#oEst').checked = true; $('#oErr').hidden = true; $('#oName').focus(); }
 };
 $('#oCancel').onclick = () => { $('#otherForm').hidden = true; };
 $('#otherForm').addEventListener('submit', ev => {
@@ -723,42 +931,48 @@ $('#otherForm').addEventListener('submit', ev => {
   if ($('#oCal').value === '' || $('#oPro').value === '') food.cal = NaN;
   if (!validFood(food)) { $('#oErr').textContent = 'Give it a name, calories and protein (0 is fine).'; $('#oErr').hidden = false; return; }
   food.cal = Math.round(food.cal); food.protein = round1(food.protein);
-  if ($('#oSave').checked) {
-    food.id = newId('c-'); food.group = 'My foods';
-    state.customFoods.push(food);
+  const saveCustom = $('#oSave').checked;
+  if (saveCustom) {
+    food.group = 'My foods';
+    food.id = upsertFood(state.customFoods, Object.assign({ id: newId('c-') }, food)).id;   // same name → same food
   }
+  if (!addFood(food, { saveCustom, clearSearch:true })) return;   // failed save: the form keeps what was typed
   ['#oName', '#oCal', '#oPro', '#oPortion'].forEach(s => { $(s).value = ''; });
-  $('#otherForm').hidden = true; $('#q').value = '';
-  addFood(food);
+  $('#otherForm').hidden = true;
 });
 
 $('#targetsForm').addEventListener('submit', ev => {
   ev.preventDefault();
-  const t = { calMin: Number($('#tCalMin').value), calMax: Number($('#tCalMax').value),
-              proMin: Number($('#tProMin').value), proMax: Number($('#tProMax').value) };
+  const n = s => $(s).value === '' ? NaN : Math.round(Number($(s).value));
+  const t = { calMin: n('#tCalMin'), calMax: n('#tCalMax'), proMin: n('#tProMin'), proMax: n('#tProMax') };
   const err = validateTargets(t);
   if (err) { $('#tErr').textContent = err; $('#tErr').hidden = false; $('#tSaved').hidden = true; return; }
-  state.settings = t;
-  if (save()) { $('#tErr').hidden = true; $('#tSaved').hidden = false; }
+  const first = !state.settings;
+  if (!commit(() => { state.settings = t; })) return;
+  $('#tErr').hidden = true;
+  if (first) { show('today'); toast('Targets saved'); } else $('#tSaved').hidden = false;
 });
 
+// Save a file: the share sheet on a phone (→ Save to Files), a download on the PC.
+async function saveFile(name, text, title){
+  const blob = new Blob([text], { type:'application/json' });
+  const file = typeof File === 'function' ? new File([blob], name, { type:'application/json' }) : null;
+  const touch = matchMedia('(pointer:coarse)').matches;
+  if (touch && file && navigator.canShare && navigator.canShare({ files:[file] })) {
+    await navigator.share({ files:[file], title });
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+}
 $('#exportBtn').onclick = async () => {
   const now = new Date();
-  const text = JSON.stringify(makeBackup(state, now.toISOString()), null, 1);
-  const name = `food-log-${localKey(now)}.json`;
-  const blob = new Blob([text], { type:'application/json' });
   try {
-    const file = typeof File === 'function' ? new File([blob], name, { type:'application/json' }) : null;
-    const touch = matchMedia('(pointer:coarse)').matches;
-    if (touch && file && navigator.canShare && navigator.canShare({ files:[file] })) {
-      await navigator.share({ files:[file], title:'Food Log backup' });
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = name;
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    }
-    state.lastBackup = now.toISOString(); save(); renderSettings(); renderFooter();
+    await saveFile(`food-log-${localKey(now)}.json`, JSON.stringify(makeBackup(state, now.toISOString()), null, 1), 'Food Log backup');
+    commit(() => { state.lastBackup = now.toISOString(); });
+    renderSettings(); renderFooter();
     toast('Backup exported');
   } catch (e) {
     if (e && e.name === 'AbortError') return;   // closed the share sheet — nothing happened
@@ -780,10 +994,9 @@ $('#importFile').addEventListener('change', () => {
     const n = daysLogged(r.state.days);
     const when = r.state.lastBackup ? new Date(r.state.lastBackup).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : 'an unknown date';
     if (!confirm(`Replace everything on this device with the backup from ${when}? It has ${n} day${n === 1 ? '' : 's'} logged.`)) return;
-    const before = state;
-    state = r.state;
-    if (!save()) { state = before; return; }
-    renderSettings(); toast('Backup restored');
+    if (!commit(() => { state = r.state; })) return;
+    favs = null;
+    renderSettings(); renderFooter(); toast('Backup restored');
   };
   rd.readAsText(file);
 });
@@ -794,15 +1007,18 @@ $('#copyFoods').onclick = async () => {
 };
 $('#eraseBtn').onclick = () => {
   if (!confirm('Erase every day, weight, food and target on this device? This cannot be undone.')) return;
-  state = blankState(); save(); viewKey = todayKey; panel = defaultPanel(viewKey, todayKey); show('today'); toast('Erased');
+  if (!commit(() => { state = blankState(); })) return;
+  favs = null; viewKey = todayKey; panel = defaultPanel(viewKey, todayKey);
+  $('#q').value = ''; $('#otherForm').hidden = true;
+  show('today'); toast('Erased');
 };
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  const nt = localKey(new Date());
-  if (nt !== todayKey) { if (viewKey === todayKey) viewKey = nt; todayKey = nt; if (!$('#v-today').hidden) render(); }
+  if (syncToday() && !$('#v-today').hidden) render();
   renderFooter();
 });
+setInterval(() => { if (!document.hidden && syncToday() && !$('#v-today').hidden) render(); }, 60000);
 
 /* ═══════════════════ self-tests — run on every load ═══════════════════ */
 function runTests(){
@@ -877,6 +1093,53 @@ function runTests(){
     if (ids.size !== d.foods.length) return 'duplicate food ids';
     return bad.length ? 'bad foods: ' + bad.join(', ') : true;
   });
+  // 2026-12-14 test-and-improve run (docs/FINDINGS-2026-12-14.md)
+  T('stored state: damage that would crash or drop entries counts as unreadable', () => {
+    const base = () => Object.assign(blankState(), { days:{ '2026-12-13':{ entries:[makeEntry(F.a, 1, 'e1')], weight:207.4 } } });
+    const bad = [
+      Object.assign(base(), { days:[] }),
+      Object.assign(base(), { days:{ '2026-12-13':{ weight:207 } } }),
+      Object.assign(base(), { days:{ '2026-12-13':{ entries:[{ id:'e', name:'x', cal:1, protein:1 }] } } }),
+      Object.assign(base(), { settings:{} }),
+      Object.assign(base(), { days:{ '2026-12-13':{ entries:[], weight:'207' } } }) ];
+    return eq([parseState(JSON.stringify(base())).corrupt].concat(bad.map(s => parseState(JSON.stringify(s)).corrupt)), [false, true, true, true, true, true]);
+  });
+  T('an unreadable log is kept aside without overwriting an older kept copy', () =>
+    eq([corruptSlot(null, 'x', 5), corruptSlot('x', 'x', 5), corruptSlot('older', 'x', 5)], [KEY + '.corrupt', KEY + '.corrupt', KEY + '.corrupt.5']));
+  T('backup check: impossible dates, entries without an id, no version, bad export date', () => {
+    const good = { app:'food-log', v:1, days:{}, customFoods:[], settings:null };
+    const noId = { '2026-12-13':{ entries:[{ name:'x', cal:1, protein:1, qty:1 }] } };
+    return eq([validateBackup(Object.assign({}, good, { days:{ '2026-02-30':{ entries:[] } } })).ok, validateBackup(Object.assign({}, good, { days:noId })).ok,
+      validateBackup({ app:'food-log', days:{}, customFoods:[] }).error, validateBackup(Object.assign({}, good, { exportedAt:'garbage' })).state.lastBackup],
+      [false, false, 'That backup is damaged (it has no version).', null]);
+  });
+  T('backup age counts calendar days on this clock; a bad date says unknown', () =>
+    eq([backupAge(new Date(2026, 11, 12, 23).toISOString(), new Date(2026, 11, 13, 8).toISOString()), backupAge('garbage', '2026-12-13T12:00:00Z')], ['yesterday', 'unknown']));
+  T('weight parsing refuses hex, exponents and minus signs', () => [parseWeight('0x100'), parseWeight('1e2'), parseWeight('-5')].every(Number.isNaN) || 'accepted one');
+  T('portion text shows an odd restored amount as a decimal', () => eq([qtyText(1.75), qtyText(1.5)], ['1.75', '1½']));
+  T('search: name before portion, recent use breaks ties, stray punctuation ignored', () => {
+    const chip = { id:'chip', name:'Chipotle bowl', portion:'Steak, white rice' }, wr = { id:'wr', name:'White rice', portion:'1 cup' }, br = { id:'br', name:'Brown rice', portion:'1 cup' };
+    const ids = (q, c) => searchFoods([chip, wr, br, F.b], q, c).map(f => f.id);
+    return eq([ids('rice'), ids('rice', { br:3 }), ids('chicken.')], [['wr', 'br', 'chip'], ['br', 'wr', 'chip'], ['b']]);
+  });
+  T('quick add reads "name calories protein" and nothing looser', () => {
+    const r = ['salad 640 32', '640 32', '640cal 32g', '2 eggs 140 12', '2 eggs', 'chicken 4 oz', 'chicken 140', 'shake 30 160', 'x 5000 30'].map(parseQuickAdd);
+    return eq(r, [{ name:'salad', cal:640, protein:32 }, { name:'Quick add', cal:640, protein:32 }, { name:'Quick add', cal:640, protein:32 },
+      { name:'2 eggs', cal:140, protein:12 }, null, null, null, null, null]);
+  });
+  T('fits what\'s left: most protein per calorie within the calories left; nothing too small, nothing once hit', () => {
+    const fs = [{ id:'pz', cal:405, protein:16 }, { id:'ew', cal:125, protein:26 }, { id:'sc', cal:80, protein:7 }, { id:'wh', cal:120, protein:24 },
+                { id:'ap', cal:95, protein:0 }, { id:'st', cal:45, protein:1 }, { id:'cb', cal:280, protein:30 }];
+    const g = gapFoods(fs, { cal:1900, protein:110 }, T1);
+    return eq([g.need, g.left, g.foods.map(f => f.id), gapFoods(fs, { cal:2150, protein:60 }, T1).foods.length, gapFoods(fs, { cal:2195, protein:128 }, T1).foods.map(f => f.id),
+      gapFoods(fs, { cal:1500, protein:140 }, T1).foods.length, gapFoods(fs, { cal:2300, protein:50 }, T1).foods.length, gapFoods(fs, { cal:0, protein:0 }, null).foods.length],
+      [20, 300, ['ew', 'wh', 'cb'], 0, [], 0, 0, 0]);
+  });
+  T('saving a custom food whose name is already in My foods updates it, no twin', () => {
+    const list = [{ id:'c-1', name:'Forage salad', cal:640, protein:32 }];
+    const a = upsertFood(list, { id:'c-9', name:'forage salad ', cal:700, protein:35 }), b = upsertFood(list, { id:'c-2', name:'Pelmeni', cal:900, protein:40 });
+    return eq([a.list.length, a.id, a.list[0].cal, b.list.length, b.id, list.length], [1, 'c-1', 700, 2, 'c-2', 1]);
+  });
   return out;
 }
 async function runPwaTests(){
@@ -912,7 +1175,7 @@ function showTests(results, verbose){
 
 /* ═══════════════════ boot ═══════════════════ */
 load();
-pendingNotices.forEach(notice);
+pendingNotices.forEach(n => Array.isArray(n) ? notice(n[0], n[1]) : notice(n));
 render();
 const SELFTEST = /[?&]selftest\b/.test(location.search);
 const results = runTests();
