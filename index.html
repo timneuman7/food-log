@@ -30,6 +30,7 @@
    ── STAYS DELETED · red for "over". Going over calories is never shown as a
       failure (tracker skill: never frame a high day as a failure). No streaks.
    ── revisions (last 5)
+      2026-12-14 · Estimate marking removed; favorites follow the time of day; the date opens a calendar, past days get a Today button (Tim)
       2026-12-14 · "Fits what's left" chips removed: Tim doesn't like them (Tim)
       2026-12-14 · Test-and-improve run: "Fits what's left" chips, quick add, 44px toast/notice/check rows, footer → ink-muted, ▾ on Eaten rows (Claude, provisional)
       2026-12-13 · Add food: search + Something else + 6 favorites; All foods list removed (Tim)
@@ -76,9 +77,18 @@ section{margin-top:var(--sp-4)}
   font-size:var(--fs-xl);line-height:1;color:var(--ink-muted);cursor:pointer;flex:none}
 .icon-btn:disabled{opacity:.25;cursor:default}
 .icon-btn:not(:disabled):active{background:var(--surface-2)}
-.day{flex:1;text-align:center;border:0;background:none;padding:var(--sp-1);cursor:pointer;min-height:44px}
+.day{flex:1;min-width:0;display:block;position:relative;text-align:center;border-radius:var(--r-2);padding:var(--sp-1);cursor:pointer;min-height:44px}
+.day:active{background:var(--surface-2)}
 .day b{display:block;font-size:var(--fs-lg)}
 .day span{font-size:var(--fs-sm);color:var(--ink-muted)}
+.day span::after{content:" \25BE";font-size:var(--fs-xs);color:var(--ink-faint)}
+/* The date is a calendar: an invisible date input covers it, so a tap opens the phone's own picker. */
+.day input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;
+  -webkit-appearance:none;appearance:none;font-size:16px}
+.day:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.today-btn{flex:none;min-height:44px;padding:0 var(--sp-3);border:1px solid var(--line-strong);border-radius:var(--r-pill);
+  background:var(--surface);font-weight:600;font-size:var(--fs-sm);cursor:pointer}
+.today-btn:active{background:var(--surface-2)}
 
 /* totals */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:var(--sp-4)}
@@ -122,7 +132,6 @@ ul.list li + li{border-top:1px solid var(--line)}
 .f-macros .p{color:var(--accent);font-weight:600}
 .plus{width:30px;height:30px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);
   display:grid;place-items:center;font-weight:700;flex:none}
-.est{font-size:var(--fs-2xs);color:var(--warn);font-weight:600;margin-left:var(--sp-1)}
 .list-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-3);padding:0 var(--sp-3);margin-top:var(--sp-2)}
 .list-card ul.list{margin:0}
 .muted{color:var(--ink-muted);font-size:var(--fs-sm)}
@@ -198,8 +207,9 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:16px/1
   <div id="v-today">
     <header class="top">
       <button class="icon-btn" id="prev" aria-label="Previous day">&#8249;</button>
-      <button class="day" id="dayBtn" aria-label="Jump to today"><b id="dayName">Today</b><span id="dayDate"></span></button>
+      <label class="day" id="dayBtn"><b id="dayName">Today</b><span id="dayDate"></span><input type="date" id="dayPick" aria-label="Pick a day"></label>
       <button class="icon-btn" id="next" aria-label="Next day">&#8250;</button>
+      <button class="today-btn" id="todayBtn" type="button" hidden>Today</button>
       <button class="icon-btn" id="gear" aria-label="Settings" style="font-size:var(--fs-lg)">&#9881;</button>
     </header>
 
@@ -230,7 +240,6 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:16px/1
           <div class="span2"><label for="oPortion">Portion (optional)</label><input type="text" id="oPortion" autocomplete="off" placeholder="e.g. 1 bowl"></div>
         </div>
         <label class="check"><input type="checkbox" id="oSave" checked> Save to my foods for next time</label>
-        <label class="check"><input type="checkbox" id="oEst" checked> These numbers are a rough estimate</label>
         <p class="field-err" id="oErr" hidden></p>
         <div class="btn-row"><button class="btn primary" type="submit">Add</button><button class="btn quiet" type="button" id="oCancel">Cancel</button></div>
       </form>
@@ -408,8 +417,9 @@ function validFood(f){
     && Number.isFinite(f.cal) && f.cal >= 0 && Number.isFinite(f.protein) && f.protein >= 0;
 }
 function makeEntry(food, qty, id){
-  // A snapshot: later edits to the food never rewrite what was logged.
-  return { id, foodId: food.id || null, name: food.name, cal: food.cal, protein: food.protein, qty, est: !!food.est };
+  // A snapshot: later edits to the food never rewrite what was logged. (Entries logged before 2026-12-14
+  // may carry an `est` flag; it is kept but no longer shown — Tim doesn't need estimates told apart.)
+  return { id, foodId: food.id || null, name: food.name, cal: food.cal, protein: food.protein, qty };
 }
 function totals(entries){
   let c = 0, p = 0;
@@ -462,11 +472,37 @@ function useCounts(days, todayKey, windowDays = 14){
   }
   return counts;
 }
-function usualFoods(days, todayKey, foods, n = 6, windowDays = 14){
+// When an entry was logged, as a local hour (7.5 = 7:30), read from its id: newId('e') has put Date.now() in
+// base 36 (8 digits, good until 2059) right after the "e" since v1, so old entries carry it too. Only an
+// entry logged on its own day counts: one added to yesterday from today says nothing about when it was eaten.
+// null when unknown (an id in another form).
+function entryHour(e, dayKey){
+  const m = /^e([0-9a-z]{8})/.exec(String(e && e.id || ''));
+  if (!m) return null;
+  const d = new Date(parseInt(m[1], 36));
+  if (isNaN(d) || localKey(d) !== dayKey) return null;
+  return d.getHours() + d.getMinutes() / 60;
+}
+// Per food, how often it was logged within 3 hours of this time of day over the last two weeks.
+function nearCounts(days, todayKey, nowHour, windowDays = 14){
+  const counts = {};
+  for (let i = 0; i < windowDays; i++) {
+    const k = keyAdd(todayKey, -i), d = days[k];
+    if (d) for (const e of d.entries || []) {
+      const h = entryHour(e, k);
+      if (e.foodId && h != null && Math.abs(h - nowHour) <= 3) counts[e.foodId] = (counts[e.foodId] || 0) + 1;
+    }
+  }
+  return counts;
+}
+// Favorites: what you usually log around this time of day first (Tim, 2026-12-14), then what you log most,
+// then the list order. Without a time (nowHour null) it is plain most-logged.
+function usualFoods(days, todayKey, foods, n = 6, windowDays = 14, nowHour = null){
   const counts = useCounts(days, todayKey, windowDays);
+  const near = nowHour == null ? {} : nearCounts(days, todayKey, nowHour, windowDays);
   const order = new Map(foods.map((f, i) => [f.id, i]));
   const used = foods.filter(f => counts[f.id] > 0)
-    .sort((a, b) => counts[b.id] - counts[a.id] || order.get(a.id) - order.get(b.id));
+    .sort((a, b) => (near[b.id] || 0) - (near[a.id] || 0) || counts[b.id] - counts[a.id] || order.get(a.id) - order.get(b.id));
   const out = used.slice(0, n);
   for (const f of foods) { if (out.length >= n) break; if (!out.includes(f)) out.push(f); }
   return out;
@@ -564,6 +600,10 @@ function parseState(raw){
 function corruptSlot(existing, raw, nowMs){
   return existing == null || existing === raw ? KEY + '.corrupt' : KEY + '.corrupt.' + nowMs;
 }
+// A day picked in the calendar: a real date, not after today; anything else is ignored.
+function pickedDay(v, todayKey){
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && keyAdd(v, 0) === v && v <= todayKey ? v : null;
+}
 // The Add food | Eaten switch: today opens on Add (logging is the job); a past day opens on what was eaten.
 function defaultPanel(key, todayKey){ return key === todayKey ? 'add' : 'eaten'; }
 function eatenTabText(n){ return n ? 'Eaten · ' + n : 'Eaten'; }
@@ -571,7 +611,7 @@ function daysLogged(days){ return Object.values(days).filter(d => d.entries && d
 function foodsForClaude(custom){
   if (!custom.length) return '';
   return 'Foods I added in Food Log — please add them to the built-in list:\n' +
-    custom.map(f => `- ${f.name}${f.portion ? ' (' + f.portion + ')' : ''}: ${f.cal} cal, ${f.protein} g protein${f.est ? ' [my estimate]' : ''}`).join('\n');
+    custom.map(f => `- ${f.name}${f.portion ? ' (' + f.portion + ')' : ''}: ${f.cal} cal, ${f.protein} g protein`).join('\n');
 }
 function readDefaultsText(text){
   const o = JSON.parse(text);
@@ -669,8 +709,11 @@ function render(){
 function renderHeader(){
   $('#dayName').textContent = dayName(viewKey, todayKey);
   $('#dayDate').textContent = keyDate(viewKey, {weekday:'short', month:'short', day:'numeric'});
-  $('#dayBtn').setAttribute('aria-label', dayName(viewKey, todayKey) + ', ' + keyDate(viewKey, {month:'long', day:'numeric'}) + (viewKey === todayKey ? '' : '. Jump to today'));
+  const pick = $('#dayPick');
+  pick.max = todayKey; pick.value = viewKey;
+  pick.setAttribute('aria-label', 'Pick a day. Showing ' + dayName(viewKey, todayKey) + ', ' + keyDate(viewKey, {month:'long', day:'numeric'}));
   $('#next').disabled = viewKey >= todayKey;
+  $('#todayBtn').hidden = viewKey === todayKey;
   renderPanel();
 }
 function renderPanel(){
@@ -720,7 +763,8 @@ function renderWeight(){
   const a = weightAvg(state.days, viewKey);
   $('#wtAvg').textContent = a.n ? `7-day avg ${a.avg.toFixed(1)} · ${a.n} weigh-in${a.n === 1 ? '' : 's'}` : 'no weigh-ins this week';
 }
-// Favorites are worked out once per app open and day (not after every log), so rows never jump under the thumb.
+// Favorites are worked out each time the app is opened or brought back (not after every log), so rows never
+// jump under the thumb; coming back later in the day picks up the new time of day.
 let favs = null;
 function favorites(){
   const foods = allFoods();
@@ -728,13 +772,14 @@ function favorites(){
     const list = favs.ids.map(findFood).filter(Boolean);
     if (list.length >= Math.min(6, foods.length)) return list;
   }
-  const list = usualFoods(state.days, todayKey, foods);
+  const now = new Date();
+  const list = usualFoods(state.days, todayKey, foods, 6, 14, now.getHours() + now.getMinutes() / 60);
   favs = { key: todayKey, ids: list.map(f => f.id) };
   return list;
 }
 function foodRow(f){
   return `<li><button class="food" type="button" data-food="${esc(f.id)}">`
-    + `<span class="f-name"><b>${esc(f.name)}</b>${f.est ? '<span class="est">est.</span>' : ''}<span class="f-portion">${esc(f.portion || '')}</span></span>`
+    + `<span class="f-name"><b>${esc(f.name)}</b><span class="f-portion">${esc(f.portion || '')}</span></span>`
     + `<span class="f-macros num">${fmt(f.cal)} cal<br><span class="p">${fmt(f.protein)} g</span></span>`
     + `<span class="plus" aria-hidden="true">+</span></button></li>`;
 }
@@ -746,7 +791,7 @@ function renderAdd(){
     const hits = searchFoods(foods, q, useCounts(state.days, todayKey));
     const quick = parseQuickAdd(q);
     const qrow = quick ? `<div class="list-card"><ul class="list"><li><button class="food" type="button" data-quick="1">`
-      + `<span class="f-name"><b>Log “${esc(quick.name)}”</b><span class="est">est.</span><span class="f-portion">from what you typed</span></span>`
+      + `<span class="f-name"><b>Log “${esc(quick.name)}”</b><span class="f-portion">from what you typed</span></span>`
       + `<span class="f-macros num">${fmt(quick.cal)} cal<br><span class="p">${fmt(quick.protein)} g</span></span><span class="plus" aria-hidden="true">+</span></button></li></ul></div>` : '';
     html = qrow + (hits.length
       ? `<div class="list-card"><ul class="list">${hits.map(foodRow).join('')}</ul></div>`
@@ -772,7 +817,7 @@ function renderEaten(){
     const open = openEntry === e.id;
     const q = e.qty === 1 ? '' : `<span class="e-qty">× ${qtyText(e.qty)}</span>`;
     return `<li><button class="e-main" type="button" data-entry="${esc(e.id)}" aria-expanded="${open}">`
-      + `<span class="f-name"><b>${esc(e.name)}</b>${q}${e.est ? '<span class="est">est.</span>' : ''}</span>`
+      + `<span class="f-name"><b>${esc(e.name)}</b>${q}</span>`
       + `<span class="f-macros num">${fmt(e.cal * e.qty)} cal<br><span class="p">${fmt(e.protein * e.qty)} g</span></span><span class="chev" aria-hidden="true">▾</span></button>`
       + (open ? `<div class="e-tools"><button class="btn" type="button" data-step="-0.5" data-id="${esc(e.id)}" aria-label="Half a portion less">−½</button>`
         + `<button class="btn" type="button" data-step="0.5" data-id="${esc(e.id)}" aria-label="Half a portion more">+½</button><span class="spacer"></span>`
@@ -793,7 +838,7 @@ function renderSettings(){
   $('#foodsInfo').textContent = `Built-in list: ${DEFAULTS.foods.length} foods, updated ${DEFAULTS.updated || 'unknown'}. Numbers are typical label figures unless you confirmed them.`;
   const cf = state.customFoods;
   $('#myFoods').innerHTML = cf.length
-    ? '<ul class="list">' + cf.map(f => `<li style="display:flex;align-items:center;gap:var(--sp-2);min-height:48px"><span class="f-name"><b>${esc(f.name)}</b>${f.est ? '<span class="est">est.</span>' : ''}<span class="f-portion num">${fmt(f.cal)} cal · ${fmt(f.protein)} g${f.portion ? ' · ' + esc(f.portion) : ''}</span></span><button class="btn quiet" type="button" data-delfood="${esc(f.id)}">Delete</button></li>`).join('') + '</ul>'
+    ? '<ul class="list">' + cf.map(f => `<li style="display:flex;align-items:center;gap:var(--sp-2);min-height:48px"><span class="f-name"><b>${esc(f.name)}</b><span class="f-portion num">${fmt(f.cal)} cal · ${fmt(f.protein)} g${f.portion ? ' · ' + esc(f.portion) : ''}</span></span><button class="btn quiet" type="button" data-delfood="${esc(f.id)}">Delete</button></li>`).join('') + '</ul>'
     : '<p class="muted">None yet. Foods you add with “Something else” show up here.</p>';
   $('#copyFoods').disabled = !cf.length;
   $('#claudeText').hidden = true;
@@ -861,12 +906,22 @@ document.addEventListener('click', ev => {
 });
 function logQuick(){
   const p = parseQuickAdd($('#q').value);
-  if (p) addFood({ name: p.name, cal: p.cal, protein: p.protein, portion:'', est:true }, { clearSearch:true });
+  if (p) addFood({ name: p.name, cal: p.cal, protein: p.protein, portion:'' }, { clearSearch:true });
 }
 
 $('#prev').onclick = () => goToDay(keyAdd(viewKey, -1));
 $('#next').onclick = () => { if (viewKey < todayKey) goToDay(keyAdd(viewKey, 1)); };
-$('#dayBtn').onclick = () => { if (viewKey !== todayKey) goToDay(todayKey); };
+$('#todayBtn').onclick = () => goToDay(todayKey);
+// Tapping the date opens the calendar: on the phone the tap lands on the date input itself; a desktop
+// browser only opens its picker from its own icon, so ask for it.
+$('#dayPick').addEventListener('click', () => {
+  if (matchMedia('(pointer:coarse)').matches) return;
+  try { $('#dayPick').showPicker(); } catch (e) { /* no showPicker: the field still takes typing */ }
+});
+$('#dayPick').addEventListener('change', () => {
+  const k = pickedDay($('#dayPick').value, todayKey);
+  if (k && k !== viewKey) goToDay(k); else renderHeader();
+});
 $('#tabAdd').onclick = () => setPanel('add');
 $('#tabEaten').onclick = () => setPanel('eaten');
 $('#gear').onclick = () => show('settings');
@@ -891,13 +946,13 @@ $('#wt').addEventListener('keydown', e => { if (e.key === 'Enter') $('#wt').blur
 $('#otherBtn').onclick = () => {
   const f = $('#otherForm');
   f.hidden = !f.hidden;
-  if (!f.hidden) { $('#oName').value = $('#q').value.trim(); $('#oSave').checked = true; $('#oEst').checked = true; $('#oErr').hidden = true; $('#oName').focus(); }
+  if (!f.hidden) { $('#oName').value = $('#q').value.trim(); $('#oSave').checked = true; $('#oErr').hidden = true; $('#oName').focus(); }
 };
 $('#oCancel').onclick = () => { $('#otherForm').hidden = true; };
 $('#otherForm').addEventListener('submit', ev => {
   ev.preventDefault();
   const food = { name: $('#oName').value.trim(), cal: Number($('#oCal').value), protein: Number($('#oPro').value),
-                 portion: $('#oPortion').value.trim(), est: $('#oEst').checked };
+                 portion: $('#oPortion').value.trim() };
   if ($('#oCal').value === '' || $('#oPro').value === '') food.cal = NaN;
   if (!validFood(food)) { $('#oErr').textContent = 'Give it a name, calories and protein (0 is fine).'; $('#oErr').hidden = false; return; }
   food.cal = Math.round(food.cal); food.protein = round1(food.protein);
@@ -985,7 +1040,8 @@ $('#eraseBtn').onclick = () => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  if (syncToday() && !$('#v-today').hidden) render();
+  favs = null;                                   // back in the app: favorites follow the time of day
+  if (!$('#v-today').hidden) { syncToday(); render(); } else syncToday();
   renderFooter();
 });
 setInterval(() => { if (!document.hidden && syncToday() && !$('#v-today').hidden) render(); }, 60000);
@@ -1028,6 +1084,20 @@ function runTests(){
     const days = { '2026-12-13':{entries:[{foodId:'c'}, {foodId:'c'}]}, '2026-12-10':{entries:[{foodId:'b'}]}, '2026-11-01':{entries:[{foodId:'a'}, {foodId:'a'}, {foodId:'a'}]} };
     return eq(usualFoods(days, '2026-12-13', [F.a, F.b, F.c], 3).map(f => f.id), ['c', 'b', 'a']);
   });
+  T('entry time is read from its id, only on the day it was logged', () => {
+    const id = (y, mo, d, h, mi) => 'e' + new Date(y, mo, d, h, mi).getTime().toString(36) + 'ab12';
+    return eq([entryHour({ id: id(2026, 11, 13, 7, 30) }, '2026-12-13'), entryHour({ id: id(2026, 11, 13, 7, 30) }, '2026-12-12'), entryHour({ id:'e1' }, '2026-12-13'), entryHour({}, '2026-12-13')],
+              [7.5, null, null, null]);
+  });
+  T('favorites: what you log around this time of day comes first', () => {
+    const at = (d, h) => ({ id: 'e' + new Date(2026, 11, d, h, 0).getTime().toString(36) + 'zz00' });
+    const days = { '2026-12-13':{ entries:[Object.assign(at(13, 7), { foodId:'a' }), Object.assign(at(13, 19), { foodId:'c' }), { id:'e1', foodId:'b' }] },
+                   '2026-12-12':{ entries:[Object.assign(at(12, 19), { foodId:'c' }), Object.assign(at(12, 20), { foodId:'c' }), { id:'e2', foodId:'b' }] } };
+    const ids = h => usualFoods(days, '2026-12-13', [F.a, F.b, F.c], 3, 14, h).map(f => f.id);
+    return eq([ids(8), ids(19), ids(null), ids(13)], [['a', 'c', 'b'], ['c', 'b', 'a'], ['c', 'b', 'a'], ['c', 'b', 'a']]);
+  });
+  T('calendar: a real day up to today; future, impossible and empty dates are ignored', () =>
+    eq(['2026-12-10', '2026-12-13', '2026-12-14', '2026-02-30', '', 'x', null].map(v => pickedDay(v, '2026-12-13')), ['2026-12-10', '2026-12-13', null, null, null, null, null]));
   T('usuals with no history are the list in order', () => eq(usualFoods({}, '2026-12-13', [F.a, F.b, F.c], 2).map(f => f.id), ['a', 'b']));
   T('search: every word must match name or portion, any case', () => eq([searchFoods([F.a, F.b, F.c], 'CHICK').map(f => f.id), searchFoods([F.a, F.b, F.c], '4 oz cooked').map(f => f.id), searchFoods([F.a, F.b, F.c], '  ').length], [['b'], ['c'], 0]));
   T('targets: all four numbers, from ≤ to', () => eq([validateTargets(T1), !!validateTargets({calMin:2300, calMax:2200, proMin:130, proMax:180}), !!validateTargets({calMin:2100, calMax:2200, proMin:130})], ['', true, true]));
@@ -1053,7 +1123,7 @@ function runTests(){
   });
   T('"copy for Claude" lists each food with its numbers', () => {
     const s = foodsForClaude([{ name:'Forage salad', portion:'1 bowl', cal:640, protein:32, est:true }]);
-    return (s.includes('Forage salad (1 bowl): 640 cal, 32 g protein [my estimate]')) || s;
+    return (s.includes('Forage salad (1 bowl): 640 cal, 32 g protein') && !s.includes('estimate')) || s;
   });
   T('built-in food list: parses, unique ids, sane numbers', () => {
     const d = readDefaultsText(document.getElementById('food-defaults').textContent);
