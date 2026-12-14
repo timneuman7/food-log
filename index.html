@@ -30,6 +30,7 @@
    ── STAYS DELETED · red for "over". Going over calories is never shown as a
       failure (tracker skill: never frame a high day as a failure). No streaks.
    ── revisions (last 5)
+      2026-12-13 · Today: Add food | Eaten switch, one panel at a time (Tim's pick, mockups/TODAY-DECISIONS.html)
       2026-12-13 · v1 built (Claude)
    ══ Contradicting a line above → ask Tim first (ui-look anti-drift rule). ══════ */
 :root{
@@ -145,6 +146,13 @@ details.all summary{cursor:pointer;color:var(--ink-muted);font-size:var(--fs-sm)
 .check{display:flex;align-items:center;gap:var(--sp-2);min-height:36px;font-size:var(--fs-sm)}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
 
+/* Add food | Eaten switch — one panel at a time (Tim's pick 2026-12-13, mockups/TODAY-DECISIONS.html) */
+.seg{display:flex;gap:var(--sp-1);margin-top:var(--sp-4);padding:var(--sp-1);background:var(--surface-2);border-radius:var(--r-pill)}
+.seg button{flex:1;min-height:44px;border:0;border-radius:var(--r-pill);background:transparent;font-weight:600;color:var(--ink-muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--e-1)}
+.seg + section,.seg + section + section{margin-top:var(--sp-3)}
+#eatSec .list-card{margin-top:0}
+
 /* eaten list */
 .e-qty{font-size:var(--fs-sm);color:var(--ink-muted);margin-left:var(--sp-1)}
 .e-tools{display:flex;gap:var(--sp-2);padding:0 var(--sp-1) var(--sp-3);align-items:center}
@@ -202,7 +210,12 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
       <p class="field-err" id="wtErr" hidden></p>
     </section>
 
-    <section>
+    <div class="seg" role="group" aria-label="Add or check">
+      <button type="button" id="tabAdd" aria-pressed="true" aria-controls="addSec">Add food</button>
+      <button type="button" id="tabEaten" aria-pressed="false" aria-controls="eatSec" class="num">Eaten</button>
+    </div>
+
+    <section id="addSec">
       <input id="q" type="search" placeholder="Search foods" autocomplete="off" enterkeyhint="search" aria-label="Search foods">
       <div id="addArea"></div>
       <button class="btn wide" id="otherBtn" type="button">+ Something else</button>
@@ -220,8 +233,7 @@ textarea#claudeText{width:100%;min-height:8em;margin-top:var(--sp-2);font:var(--
       </form>
     </section>
 
-    <section>
-      <p class="label" id="eatenLabel">Eaten today</p>
+    <section id="eatSec" hidden>
       <div class="list-card" id="eaten"></div>
     </section>
   </div>
@@ -444,6 +456,9 @@ function parseState(raw){
   } catch (e) { /* fall through — reported by the caller */ }
   return { state: blankState(), corrupt:true };
 }
+// The Add food | Eaten switch: today opens on Add (logging is the job); a past day opens on what was eaten.
+function defaultPanel(key, todayKey){ return key === todayKey ? 'add' : 'eaten'; }
+function eatenTabText(n){ return n ? 'Eaten · ' + n : 'Eaten'; }
 function daysLogged(days){ return Object.values(days).filter(d => d.entries && d.entries.length).length; }
 function foodsForClaude(custom){
   if (!custom.length) return '';
@@ -462,6 +477,7 @@ let state = blankState();
 let todayKey = localKey(new Date());
 let viewKey = todayKey;
 let openEntry = null;
+let panel = defaultPanel(viewKey, todayKey);
 const pendingNotices = [];
 
 function notice(msg){
@@ -513,8 +529,16 @@ function renderHeader(){
   $('#dayName').textContent = dayName(viewKey, todayKey);
   $('#dayDate').textContent = keyDate(viewKey, {weekday:'short', month:'short', day:'numeric'});
   $('#next').disabled = viewKey >= todayKey;
-  $('#eatenLabel').textContent = viewKey === todayKey ? 'Eaten today' : 'Eaten ' + (viewKey === keyAdd(todayKey, -1) ? 'yesterday' : 'on ' + keyDate(viewKey, {month:'short', day:'numeric'}));
+  renderPanel();
 }
+function renderPanel(){
+  $('#addSec').hidden = panel !== 'add';
+  $('#eatSec').hidden = panel !== 'eaten';
+  $('#tabAdd').setAttribute('aria-pressed', panel === 'add');
+  $('#tabEaten').setAttribute('aria-pressed', panel === 'eaten');
+}
+function setPanel(p){ panel = p; renderPanel(); }
+function goToDay(key){ viewKey = key; openEntry = null; panel = defaultPanel(viewKey, todayKey); render(); }
 function meterHTML(kind, label, value, unit, t, min, max, verdict){
   let bar = '', foot = '';
   if (t) {
@@ -572,8 +596,9 @@ function renderAdd(){
 function renderEaten(){
   const d = state.days[viewKey];
   const es = d ? d.entries : [];
+  $('#tabEaten').textContent = eatenTabText(es.length);
   if (!es.length) {
-    $('#eaten').innerHTML = `<p class="empty">${viewKey === todayKey ? 'Nothing logged yet today. Tap a food above to add it.' : 'Nothing logged on this day.'}</p>`;
+    $('#eaten').innerHTML = `<p class="empty">${viewKey === todayKey ? 'Nothing logged yet today. Pick a food under Add food.' : 'Nothing logged on this day.'}</p>`;
     return;
   }
   $('#eaten').innerHTML = '<ul class="list">' + es.map(e => {
@@ -651,9 +676,11 @@ document.addEventListener('click', ev => {
   }
 });
 
-$('#prev').onclick = () => { viewKey = keyAdd(viewKey, -1); openEntry = null; render(); };
-$('#next').onclick = () => { if (viewKey < todayKey) { viewKey = keyAdd(viewKey, 1); openEntry = null; render(); } };
-$('#dayBtn').onclick = () => { if (viewKey !== todayKey) { viewKey = todayKey; openEntry = null; render(); } };
+$('#prev').onclick = () => goToDay(keyAdd(viewKey, -1));
+$('#next').onclick = () => { if (viewKey < todayKey) goToDay(keyAdd(viewKey, 1)); };
+$('#dayBtn').onclick = () => { if (viewKey !== todayKey) goToDay(todayKey); };
+$('#tabAdd').onclick = () => setPanel('add');
+$('#tabEaten').onclick = () => setPanel('eaten');
 $('#gear').onclick = () => show('settings');
 $('#back').onclick = () => show('today');
 $('#q').addEventListener('input', renderAdd);
@@ -751,7 +778,7 @@ $('#copyFoods').onclick = async () => {
 };
 $('#eraseBtn').onclick = () => {
   if (!confirm('Erase every day, weight, food and target on this device? This cannot be undone.')) return;
-  state = blankState(); save(); viewKey = todayKey; show('today'); toast('Erased');
+  state = blankState(); save(); viewKey = todayKey; panel = defaultPanel(viewKey, todayKey); show('today'); toast('Erased');
 };
 
 document.addEventListener('visibilitychange', () => {
@@ -802,6 +829,8 @@ function runTests(){
   T('usuals with no history are the list in order', () => eq(usualFoods({}, '2026-12-13', [F.a, F.b, F.c], 2).map(f => f.id), ['a', 'b']));
   T('search: every word must match name or portion, any case', () => eq([searchFoods([F.a, F.b, F.c], 'CHICK').map(f => f.id), searchFoods([F.a, F.b, F.c], '4 oz cooked').map(f => f.id), searchFoods([F.a, F.b, F.c], '  ').length], [['b'], ['c'], 0]));
   T('targets: all four numbers, from ≤ to', () => eq([validateTargets(T1), !!validateTargets({calMin:2300, calMax:2200, proMin:130, proMax:180}), !!validateTargets({calMin:2100, calMax:2200, proMin:130})], ['', true, true]));
+  T('switch: today opens on Add food, any past day on Eaten', () => eq([defaultPanel('2026-12-13', '2026-12-13'), defaultPanel('2026-12-12', '2026-12-13'), defaultPanel('2026-11-30', '2026-12-13')], ['add', 'eaten', 'eaten']));
+  T('switch: the Eaten button counts entries, and says nothing extra at zero', () => eq([eatenTabText(0), eatenTabText(1), eatenTabText(4)], ['Eaten', 'Eaten · 1', 'Eaten · 4']));
   T('backup age wording', () => eq([backupAge(null, '2026-12-13T12:00:00Z'), backupAge('2026-12-13T08:00:00Z', '2026-12-13T12:00:00Z'), backupAge('2026-12-12T08:00:00Z', '2026-12-13T12:00:00Z'), backupAge('2026-12-04T08:00:00Z', '2026-12-13T12:00:00Z')], ['never', 'today', 'yesterday', '9 days ago']));
   T('backup round-trips through JSON unchanged', () => {
     const s = Object.assign(blankState(), { settings:T1, customFoods:[{id:'c-1', name:'Forage salad', cal:640, protein:32, est:true, group:'My foods'}],
