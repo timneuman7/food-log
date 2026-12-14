@@ -500,10 +500,12 @@ function parseQuickAdd(q){
   if (!(cal > 0 && cal <= 3000 && protein <= 200 && protein * 4 <= cal * 1.1 + 10)) return null;
   return { name, cal, protein };
 }
-// Saving a custom food whose name is already in My foods updates that food instead of adding a twin.
+// Saving a custom food whose name AND portion are already in My foods updates that food instead of adding
+// a twin. The same name with a different portion stays a separate food (Tim, 2026-12-14).
 function upsertFood(list, food){
-  const key = food.name.trim().toLowerCase();
-  const i = list.findIndex(f => f.id === food.id || f.name.trim().toLowerCase() === key);
+  const key = f => String(f.name || '').trim().toLowerCase() + '|' + String(f.portion || '').trim().toLowerCase();
+  const k = key(food);
+  const i = list.findIndex(f => f.id === food.id || key(f) === k);
   const out = list.slice();
   if (i >= 0) out[i] = Object.assign({}, food, { id: list[i].id }); else out.push(Object.assign({}, food));
   return { list: out, id: i >= 0 ? list[i].id : food.id };
@@ -902,7 +904,7 @@ $('#otherForm').addEventListener('submit', ev => {
   const saveCustom = $('#oSave').checked;
   if (saveCustom) {
     food.group = 'My foods';
-    food.id = upsertFood(state.customFoods, Object.assign({ id: newId('c-') }, food)).id;   // same name → same food
+    food.id = upsertFood(state.customFoods, Object.assign({ id: newId('c-') }, food)).id;   // same name + portion → same food
   }
   if (!addFood(food, { saveCustom, clearSearch:true })) return;   // failed save: the form keeps what was typed
   ['#oName', '#oCal', '#oPro', '#oPortion'].forEach(s => { $(s).value = ''; });
@@ -1095,10 +1097,14 @@ function runTests(){
     return eq(r, [{ name:'salad', cal:640, protein:32 }, { name:'Quick add', cal:640, protein:32 }, { name:'Quick add', cal:640, protein:32 },
       { name:'2 eggs', cal:140, protein:12 }, null, null, null, null, null]);
   });
-  T('saving a custom food whose name is already in My foods updates it, no twin', () => {
-    const list = [{ id:'c-1', name:'Forage salad', cal:640, protein:32 }];
-    const a = upsertFood(list, { id:'c-9', name:'forage salad ', cal:700, protein:35 }), b = upsertFood(list, { id:'c-2', name:'Pelmeni', cal:900, protein:40 });
-    return eq([a.list.length, a.id, a.list[0].cal, b.list.length, b.id, list.length], [1, 'c-1', 700, 2, 'c-2', 1]);
+  T('saving a custom food with the same name and portion updates it; a different portion is a second food', () => {
+    const list = [{ id:'c-1', name:'Forage salad', portion:'1 bowl', cal:640, protein:32 }, { id:'c-3', name:'Shake', cal:160, protein:30 }];
+    const a = upsertFood(list, { id:'c-9', name:'forage salad ', portion:' 1 Bowl', cal:700, protein:35 }),
+          b = upsertFood(list, { id:'c-2', name:'Pelmeni', cal:900, protein:40 }),
+          c = upsertFood(list, { id:'c-4', name:'Forage salad', portion:'half bowl', cal:320, protein:16 }),
+          d = upsertFood(list, { id:'c-5', name:'shake', portion:'', cal:170, protein:31 });
+    return eq([a.list.length, a.id, a.list[0].cal, b.list.length, b.id, c.list.length, c.id, d.list.length, d.id, d.list[1].cal, list.length],
+              [2, 'c-1', 700, 3, 'c-2', 3, 'c-4', 2, 'c-3', 170, 2]);
   });
   return out;
 }
